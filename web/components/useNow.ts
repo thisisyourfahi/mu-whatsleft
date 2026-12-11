@@ -18,15 +18,23 @@ const listeners = new Set<Listener>();
 let now: Date | null = null; // the current snapshot; same object until the next tick
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-function scheduleNextTick() {
-  const msToNextSecond = 1000 - (Date.now() % 1000);
-  timer = setTimeout(tick, msToNextSecond);
+let nextAt = 0; // the whole second the pending tick is meant for (ms)
+
+const floorToSecond = (ms: number) => Math.floor(ms / 1000) * 1000;
+
+function scheduleTickAt(target: number) {
+  nextAt = target;
+  timer = setTimeout(tick, Math.max(0, target - Date.now()));
 }
 
 function tick() {
-  now = new Date();
+  // Timers can fire a millisecond or two early or late. Report the whole
+  // second this tick was scheduled for, so a countdown never repeats or skips
+  // a second. If the tick is very late (e.g. a background tab, where browsers
+  // slow timers down), use the real current second instead.
+  now = new Date(Math.max(nextAt, floorToSecond(Date.now())));
   for (const listener of listeners) listener();
-  if (listeners.size > 0) scheduleNextTick();
+  if (listeners.size > 0) scheduleTickAt(now.getTime() + 1000);
   else timer = null;
 }
 
@@ -34,7 +42,7 @@ function subscribe(listener: Listener): () => void {
   listeners.add(listener);
   if (timer === null) {
     now = new Date();
-    scheduleNextTick();
+    scheduleTickAt(floorToSecond(Date.now()) + 1000);
   }
   return () => {
     listeners.delete(listener);

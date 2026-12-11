@@ -42,6 +42,32 @@ describe("shared clock (useNow store)", () => {
     expect(getSnapshot().toISOString()).toBe("2026-12-21T04:00:02.000Z");
   });
 
+  it("reports the intended second even if the timer fires a little early", () => {
+    sub();
+    // Pretend the clock is 2 ms ahead of where the timer thinks it is, so the
+    // tick lands at 04:00:00.998 instead of 04:00:01.000.
+    vi.setSystemTime(new Date("2026-12-21T04:00:00.298Z"));
+    vi.advanceTimersByTime(700);
+    expect(getSnapshot().toISOString()).toBe("2026-12-21T04:00:01.000Z");
+
+    // And the next tick is the next second, not a duplicate 2 ms later.
+    vi.advanceTimersByTime(2);
+    expect(getSnapshot().toISOString()).toBe("2026-12-21T04:00:01.000Z");
+    vi.advanceTimersByTime(1000);
+    expect(getSnapshot().toISOString()).toBe("2026-12-21T04:00:02.000Z");
+  });
+
+  it("catches up to the real time when a tick is very late (background tab)", () => {
+    sub();
+    // The tick was meant for 04:00:01, but the browser throttled it and the
+    // clock is a minute further on when it finally fires (04:01:01.000).
+    vi.setSystemTime(new Date("2026-12-21T04:01:00.300Z"));
+    vi.advanceTimersByTime(700);
+    expect(getSnapshot().toISOString()).toBe("2026-12-21T04:01:01.000Z"); // not 04:00:01
+    vi.advanceTimersByTime(1000);
+    expect(getSnapshot().toISOString()).toBe("2026-12-21T04:01:02.000Z");
+  });
+
   it("runs one timer no matter how many countdowns subscribe", () => {
     const a = vi.fn();
     const b = vi.fn();

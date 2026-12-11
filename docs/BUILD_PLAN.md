@@ -198,8 +198,8 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 ### Phase 2: Board with fake data (`/demo`)
 - [x] **T2.1** `lib/time.ts`: `dhakaToUtc(date, time)`, `utcToDhaka`, `formatDue(dueAt)` → "21 December · 10:00 AM", `countdownParts(dueAt, now)` + `formatCountdown` → "3d 04h 12m 09s", `isPastDue`, `isExpired` (past + 24 h), `isDueSoon` (< 24 h left). Fixed UTC+6 offset, no Intl, so server and browser output match.
   *Done when:* tests pass for each, including month/year boundaries.
-- [x] **T2.2** `components/useNow.ts`: a single module-level 1 s ticker aligned to second boundaries, exposed via `useSyncExternalStore`; it stops when there are no subscribers.
-- [ ] **T2.3** `Countdown.tsx`: tabular numerals, red under 24 h, "Time's up" when past. It renders after mount (the server shows only the date), which avoids hydration mismatches.
+- [x] **T2.2** `components/useNow.ts`: a single module-level 1 s ticker aligned to second boundaries, exposed via `useSyncExternalStore`; it stops when there are no subscribers. Each tick reports the whole second it was scheduled for (so timer jitter never repeats or skips a second), or the real second if the tick is very late (throttled background tab).
+- [x] **T2.3** `Countdown.tsx`: tabular numerals, red under 24 h, "Time's up" when past. It renders after mount (the server shows only the date), which avoids hydration mismatches. Two unbreakable halves ("3d 04h" / "12m 09s") so it wraps cleanly on narrow cards; `role="timer"` so screen readers aren't flooded. Temporary samples on the home page (`TempCountdownSamples`) come out in T2.9.
 - [ ] **T2.4** Card grid + card style: the board grid (3 / 5 / 8 columns, ~56 px rows, strict order with no dense packing) and the card frame (rectangle, pinned shadow, color by type, tilt, `grid-column: span N` / `grid-row: span N`, container queries so text scales).
   *Done when:* the longest allowed title + countdown fit without clipping on the smallest card (1 column × 3 rows) at 375 px and 1280 px wide.
 - [ ] **T2.5** `lib/look.ts`: random `{colSpan (1–3), rowSpan (2–5; ≥3 when colSpan is 1), tilt (±1–2°)}` that avoids repeating any span used by the thread's last 3 tasks.
