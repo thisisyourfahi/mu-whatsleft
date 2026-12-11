@@ -91,6 +91,82 @@ body {
   z-index: 1;
 }
 
+/* ───────────── Card grid ─────────────
+   Strict deadline order: cards are placed in order and never moved back
+   to fill a gap (no `dense`), so where a span doesn't fit, cork shows. */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-cols-phone), minmax(0, 1fr));
+  grid-auto-rows: var(--grid-row);
+  grid-auto-flow: row;
+  gap: var(--grid-gap);
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .card-grid {
+    grid-template-columns: repeat(var(--grid-cols-tablet), minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .card-grid {
+    grid-template-columns: repeat(var(--grid-cols-laptop), minmax(0, 1fr));
+  }
+}
+
+/* ───────────── Card ─────────────
+   A rectangle. Per card (set inline from its saved look):
+   --col-span, --row-span, --tilt, and --card-bg (from its type). */
+.card {
+  grid-column: span var(--col-span, 1) / span var(--col-span, 1);
+  grid-row: span var(--row-span, 3) / span var(--row-span, 3);
+  rotate: var(--tilt, 0deg);
+  min-width: 0;
+  background: var(--card-bg, var(--type-none));
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-pinned);
+  overflow: hidden;
+  /* Lets the text below size itself to this card (cqi = 1% of its width,
+     cqb = 1% of its height). */
+  container-type: size;
+}
+
+.card-front {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 2.5cqb, 8px);
+  padding: clamp(8px, 7cqi, 18px);
+}
+
+/* Title: grows with the card, never below 12 px. It takes the space left
+   over; if it still doesn't fit, it's cut with "…" (line count set by
+   useLineClamp) and the full title is on the back of the card. */
+.card-title {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  font-weight: 700;
+  line-height: 1.15;
+  font-size: clamp(0.75rem, min(11cqi, 15cqb), 2.25rem);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+}
+
+.card-due {
+  margin-top: auto; /* keep date + countdown at the bottom when the title is capped */
+  font-size: clamp(0.7rem, 8cqi, 0.95rem);
+  line-height: 1.2;
+  opacity: 0.72;
+}
+
+.card-countdown {
+  font-size: clamp(0.8rem, 10cqi, 1.15rem);
+  line-height: 1.2;
+}
+
 /* ───────────── Focus ───────────── */
 :focus-visible {
   outline: 3px solid var(--focus);

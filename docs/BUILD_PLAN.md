@@ -199,17 +199,18 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [x] **T2.1** `lib/time.ts`: `dhakaToUtc(date, time)`, `utcToDhaka`, `formatDue(dueAt)` → "21 December · 10:00 AM", `countdownParts(dueAt, now)` + `formatCountdown` → "3d 04h 12m 09s", `isPastDue`, `isExpired` (past + 24 h), `isDueSoon` (< 24 h left). Fixed UTC+6 offset, no Intl, so server and browser output match.
   *Done when:* tests pass for each, including month/year boundaries.
 - [x] **T2.2** `components/useNow.ts`: a single module-level 1 s ticker aligned to second boundaries, exposed via `useSyncExternalStore`; it stops when there are no subscribers. Each tick reports the whole second it was scheduled for (so timer jitter never repeats or skips a second), or the real second if the tick is very late (throttled background tab).
-- [x] **T2.3** `Countdown.tsx`: tabular numerals, red under 24 h, "Time's up" when past. It renders after mount (the server shows only the date), which avoids hydration mismatches. Two unbreakable halves ("3d 04h" / "12m 09s") so it wraps cleanly on narrow cards; `role="timer"` so screen readers aren't flooded. Temporary samples on the home page (`TempCountdownSamples`) come out in T2.9.
-- [ ] **T2.4** Card grid + card style: the board grid (3 / 5 / 8 columns, ~56 px rows, strict order with no dense packing) and the card frame (rectangle, pinned shadow, color by type, tilt, `grid-column: span N` / `grid-row: span N`, container queries so text scales).
+- [x] **T2.3** `Countdown.tsx`: tabular numerals, red under 24 h, "Time's up" when past. It renders after mount (the server shows only the date), which avoids hydration mismatches. Two unbreakable halves ("3d 04h" / "12m 09s") so it wraps cleanly on narrow cards; `role="timer"` so screen readers aren't flooded. Its temporary home-page samples were replaced by `TempCardGrid` in T2.4.
+- [x] **T2.4** Card grid + card style: the board grid (3 / 5 / 8 columns, ~56 px rows, strict order with no dense packing) and the card frame (rectangle, pinned shadow, color by type, tilt, `grid-column: span N` / `grid-row: span N`, container queries so text scales).
   *Done when:* the longest allowed title + countdown fit without clipping on the smallest card (1 column × 3 rows) at 375 px and 1280 px wide.
+  Built as `.card-grid` / `.card` in `globals.css`, `components/Card.tsx` (front side), `components/useLineClamp.ts` (cuts a too-long title with "…" after the lines that fit), shared types in `lib/task.ts`. Long titles are cut only on the narrowest phone cards; the full title goes on the back (T2.6). Temporary sample board: `components/TempCardGrid.tsx` on the home page.
 - [ ] **T2.5** `lib/look.ts`: random `{colSpan (1–3), rowSpan (2–5; ≥3 when colSpan is 1), tilt (±1–2°)}` that avoids repeating any span used by the thread's last 3 tasks.
   *Done when:* tests pass.
 - [ ] **T2.6** `TaskCard.tsx`: front/back with a CSS 3D flip (`rotateY`; a fade under reduced motion). The whole card flips in place. Auto flip back after 8 s.
 - [ ] **T2.7** `useTapOrDoubleTap.ts`: one tap fires after 250 ms; two taps within 250 ms fire the double-tap action only. Keyboard: Enter = flip, Space = tick.
   *Done when:* tests with fake timers pass.
 - [ ] **T2.8** `useTicks.ts` (local only for now): key `mu-whatsleft:ticks:<threadKey>`, toggle, survives reload.
-- [ ] **T2.9** `Board.tsx` + header ("N left") + footer placeholder; `/demo` with ~12 fake tasks covering all types, lengths and urgencies (incl. one due in 2 minutes).
-- 🛑 **Checkpoint 1**: you try it on phone + laptop. Pick the type colors and any accent font; tune span ranges, row height, flip, back layout and tap timing.
+- [ ] **T2.9** `Board.tsx` + header ("N left") + footer placeholder; `/demo` with ~12 fake tasks covering all types, lengths and urgencies (incl. one due in 2 minutes). Remove the temporary `TempCardGrid` from the home page.
+- 🛑 **Checkpoint 1**: you try it on phone + laptop. Pick the type colors and any accent font; tune span ranges, row height, flip, back layout and tap timing. Fix contrast: the red countdown is only ~2.5–2.8:1 on the placeholder CT (orange) and Exam (purple) colors; target ≥ 4.5:1 (darker red or different type colors).
 
 ### Phase 3: Database + real boards
 - [ ] **T3.1** `lib/db.ts`: cached `MongoClient` (on `globalThis` in dev); `ensureIndexes()` for all collections.
