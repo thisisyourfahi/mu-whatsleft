@@ -203,7 +203,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [x] **T2.4** Card grid + card style: the board grid (3 / 5 / 8 columns, ~56 px rows, strict order with no dense packing) and the card frame (rectangle, pinned shadow, color by type, tilt, `grid-column: span N` / `grid-row: span N`, container queries so text scales).
   *Done when:* the longest allowed title + countdown fit without clipping on the smallest card (1 column × 3 rows) at 375 px and 1280 px wide.
   Built as `.card-grid` / `.card` in `globals.css`, `components/Card.tsx` (front side), `components/useLineClamp.ts` (cuts a too-long title with "…" after the lines that fit), shared types in `lib/task.ts`. Long titles are cut only on the narrowest phone cards; the full title goes on the back (T2.6). Temporary sample board: `components/TempCardGrid.tsx` on the home page.
-- [ ] **T2.5** `lib/look.ts`: random `{colSpan (1–3), rowSpan (2–5; ≥3 when colSpan is 1), tilt (±1–2°)}` that avoids repeating any span used by the thread's last 3 tasks.
+- [x] **T2.5** `lib/look.ts`: random `{colSpan (1–3), rowSpan (2–5; ≥3 when colSpan is 1), tilt (±1–2°)}` that avoids repeating any span used by the thread's last 3 tasks. `pickLook(recent, random?)`: the 11 sizes in `SPANS` are equally likely; tilt rounded to 0.1°; `recent` is in creation order.
   *Done when:* tests pass.
 - [ ] **T2.6** `TaskCard.tsx`: front/back with a CSS 3D flip (`rotateY`; a fade under reduced motion). The whole card flips in place. Auto flip back after 8 s.
 - [ ] **T2.7** `useTapOrDoubleTap.ts`: one tap fires after 250 ms; two taps within 250 ms fire the double-tap action only. Keyboard: Enter = flip, Space = tick.
