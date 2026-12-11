@@ -1,0 +1,258 @@
+# MU What's Left — Build Plan
+
+Detailed, task-by-task plan for building the site. Each task has a **Done when** line where useful.
+🛑 = checkpoint: stop, show what's built, and work through the next part together before continuing.
+
+## Context
+
+At the end of every semester, Metropolitan University students lose track of 10–15 pending items (assignments, quizzes, CTs, projects). The goal is **not** a to-do app. Each batch/semester gets one public URL (`mu-whatsleft.com/60a-3.1`) that shows everything still due, in deadline order, as a playful **cork pinboard** where every task has its own shape and a live countdown.
+
+---
+
+## A1. Locked decisions
+
+### Viewing & ticking
+- Thread URL `/<slug>`, public, no account needed. `/60A` → `/60a`.
+- Header: thread title + **"N left"** (your un-ticked, not-expired tasks). Footer: tiny "sign in to sync ticks" / "sign out" link + "report" link.
+- Cork-board background. Tasks are an ordered list by `dueAt`, displayed as a wrapping row with saved random **tilt**, random **size** (S/M/L), offset jitter and uneven spacing.
+- **Front** of a shape: name (big) · due date + time (small, light) · live countdown `3d 04h 12m 09s`. Under 24 h, the countdown turns red.
+- **Single tap** flips the shape (waits ~250 ms to rule out a double-tap). It flips back on tap or after **~8 s**. **Back**: course code · type label · description · due date.
+- **Double-tap** toggles the tick: strikethrough + faded shape, stays in place. **No hint**.
+- Keyboard: Enter = flip, Space = tick. `touch-action: manipulation` stops double-tap zoom.
+- Past deadline: "Time's up", greyed out, for **24 h**, then hidden.
+- Tick storage: localStorage per browser. When signed in, **synced to the account** (union merge on sign-in).
+- Board refreshes about every **5 s** while the tab is visible (polling).
+
+### Task fields
+| Field | Rules | Shown |
+|---|---|---|
+| Name | 1–80 chars | Front, big |
+| Due date + time | Both **required**, Asia/Dhaka (UTC+6), stored UTC | Front, small & light |
+| Course code | Free text, suggestions from codes already used in that thread | Back |
+| Type | Assignment / Quiz / CT / Project / Exam, label only | Back |
+| Description | Optional, ≤500, plain text, links clickable | Back |
+
+### Accounts & roles
+Google sign-in (Better Auth). Editors are invited by Google email. Admins are listed in `ADMIN_EMAILS`.
+
+| Action | Visitor | Signed-in | Editor | Creator | Admin |
+|---|---|---|---|---|---|
+| View, tick | ✓ | ✓ (synced) | ✓ | ✓ | ✓ |
+| Create thread (max 10) | | ✓ | ✓ | ✓ | ✓ |
+| Add/edit/delete tasks, re-roll look | | | ✓ | ✓ | ✓ |
+| Rename, invite/remove editors | | | ✓ | ✓ | ✓ |
+| Archive, delete thread | | | | ✓ | ✓ |
+| Report a thread | ✓ | ✓ | ✓ | ✓ | |
+| /admin: reports, delete/take over any thread | | | | | ✓ |
+
+- Nobody except an admin can remove the creator.
+- Editing happens **on the board** via an **"Edit board" toggle** (visible to editor+ only).
+
+### Homepage
+"Which batch?" go-to box + "Create a thread" + your own threads (active and archived) when signed in.
+
+### Archive
+The creator archives → the thread moves to `/archive/<slug>-<year>` (with `-2`, `-3` added on collision), read-only; ticks still work. The original slug is freed. Visiting the old slug shows "This thread was archived → view it / create a new one" until someone reuses it.
+
+### Moderation
+A footer "report" link on every thread. Each report is saved, emailed to the admins (Resend) and listed on `/admin`.
+
+### Defaults (no discussion needed)
+Rate limits on edits and reports · no analytics/trackers · security headers · plain-text descriptions with clickable links · error & loading states · manual backup script (Atlas M0 has no automatic backups).
+
+### Still open (settled at checkpoints)
+- Final shape list (draft of 12 in T2.4)
+- Color palette and fonts
+- Back-of-card design and flip feel
+- Slug rules (draft: `^[a-z0-9][a-z0-9.-]{1,31}$`, first come first served)
+- Homepage copy
+
+---
+
+## A2. Stack
+
+| Part | Choice |
+|---|---|
+| Framework | Next.js (latest, App Router, TypeScript) |
+| Hosting | Vercel (free Hobby) |
+| Database | MongoDB Atlas M0 + official `mongodb` driver (one shared client for app + auth) |
+| Auth | Better Auth: Google provider + MongoDB adapter |
+| Validation | zod |
+| Styling | Tailwind CSS + hand-written CSS/SVG shapes, fonts via `next/font` |
+| Email | Resend (report notifications) |
+| Tests | Vitest |
+
+---
+
+## A3. Data model
+
+```ts
+threads {            // unique index: slug
+  _id, slug, title?, ownerId, editorEmails: string[],   // emails lowercase
+  tasks: [{
+    id,                       // nanoid; also the tick key
+    title, dueAt: Date,       // UTC
+    course?, type?, description?,
+    look: { shape, color, tilt, size },   // random once at creation, saved
+    createdBy, createdAt, updatedAt
+  }],
+  version: number,   // +1 on every change; polled by clients
+  createdAt, updatedAt
+}
+
+archives {           // unique index: archiveSlug; index: originalSlug
+  _id, archiveSlug, originalSlug, title?, ownerId, editorEmails, tasks, archivedAt
+}
+
+ticks {              // unique index: { userId, threadKey }
+  userId,
+  threadKey,         // = thread _id (survives archiving)
+  taskIds: string[], updatedAt
+}
+
+reports {            // index: { status, createdAt }
+  _id, threadId, slug, reason,          // reason ≤300
+  reporterKey,                          // hashed IP or userId
+  status: "open" | "dismissed" | "actioned", createdAt
+}
+
+// Better Auth manages: user, session, account, verification
+```
+
+**Reserved slugs:** `new, api, auth, login, logout, me, admin, archive, about, settings, demo, _next, favicon.ico, robots.txt, sitemap.xml`
+
+**Env vars (`.env.local`, gitignored):**
+`MONGODB_URI, BETTER_AUTH_SECRET, BETTER_AUTH_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY, REPORT_FROM_EMAIL, ADMIN_EMAILS`
+
+---
+
+## A4. Routes
+
+| Route | Purpose |
+|---|---|
+| `/` | Home |
+| `/new?slug=` | Create thread (sign-in required) |
+| `/[slug]` | Board (+ edit mode for editors) · not-found / archived notice |
+| `/archive/[archiveSlug]` | Read-only archived board |
+| `/admin` | Admin only: reports + thread actions (404 for everyone else) |
+| `/api/auth/[...all]` | Better Auth handler |
+| `/api/threads/[slug]/version` | Tiny JSON `{ version }` for polling (`no-store`) |
+
+## Project structure (target)
+
+```
+app/
+  layout.tsx, page.tsx, new/page.tsx, admin/page.tsx
+  [slug]/page.tsx, [slug]/not-found.tsx, [slug]/opengraph-image.tsx
+  archive/[archiveSlug]/page.tsx
+  api/auth/[...all]/route.ts
+  api/threads/[slug]/version/route.ts
+lib/
+  env.ts, db.ts, auth.ts, auth-client.ts, threads.ts, actions.ts,
+  permissions.ts, slug.ts, time.ts, look.ts, rate-limit.ts, email.ts
+components/
+  Board.tsx, TaskCard.tsx, Countdown.tsx, Footer.tsx, ReportDialog.tsx
+  useNow.ts, useTicks.ts, useTapOrDoubleTap.ts, usePolling.ts
+  shapes/*.tsx
+  edit/EditToggle.tsx, edit/AddTaskShape.tsx, edit/TaskEditor.tsx, edit/ThreadSettings.tsx
+scripts/  seed.ts, backup.ts
+tests/    time, look, slug, permissions, tap-timing, tick-merge
+docs/     BUILD_PLAN.md, OVERVIEW.md
+```
+
+---
+
+## A5. Tasks
+
+### Phase 0: Accounts (you, guided by me)
+- [ ] **T0.1 MongoDB Atlas**: free M0 cluster, DB user, network access `0.0.0.0/0`.
+  *Done when:* connection string is in `.env.local`.
+- [ ] **T0.2 Google OAuth**: consent screen (External), Web client, redirect `http://localhost:3000/api/auth/callback/google`.
+  *Done when:* client ID/secret are in `.env.local`.
+- [ ] **T0.3 Resend**: account + API key (sandbox sender is fine until the domain exists).
+  *Done when:* key is in `.env.local`.
+- [ ] **T0.4 GitHub + Vercel accounts** ready (used in Phase 8).
+
+### Phase 1: Scaffold
+- [ ] **T1.1** `create-next-app` (TS, Tailwind, ESLint, App Router), `git init`, `.gitignore` covers `.env*`.
+  *Done when:* dev server shows the default page and the first commit is made.
+- [ ] **T1.2** Install `mongodb better-auth zod nanoid resend`, dev `vitest`. Add a `test` script.
+- [ ] **T1.3** `lib/env.ts`: zod-parse env vars, fail fast with a clear message.
+- [ ] **T1.4** Root layout: placeholder fonts, cork background, global CSS tokens (palette, radii), `prefers-reduced-motion` base rules.
+
+### Phase 2: Board with fake data (`/demo`)
+- [ ] **T2.1** `lib/time.ts`: `dhakaToUtc(date, time)`, `formatDue(dueAt)` → "21 December · 10:00 AM", `countdownParts(dueAt, now)`, `isPastDue`, `isExpired` (past + 24 h).
+  *Done when:* tests pass for each, including month/year boundaries.
+- [ ] **T2.2** `components/useNow.ts`: a single module-level 1 s ticker aligned to second boundaries, exposed via `useSyncExternalStore`; it stops when there are no subscribers.
+- [ ] **T2.3** `Countdown.tsx`: tabular numerals, red under 24 h, "Time's up" when past. It renders after mount (the server shows only the date), which avoids hydration mismatches.
+- [ ] **T2.4** `components/shapes/*`: 12 draft shapes:
+  circle · blob (slow morph) · tilted sticky note with tape · triangle · hexagon · starburst · ticket stub · torn index card · speech bubble · pill · diamond · polaroid.
+  Same contract `{ color, size, children }`; each draws its own background and has its own safe text box.
+  *Done when:* the longest allowed title fits in every shape at every size without clipping.
+- [ ] **T2.5** `lib/look.ts`: random `{shape, color, tilt (−8°…8°), size (S/M/L)}` that avoids the shapes/colors of the thread's last 3 tasks.
+  *Done when:* tests pass.
+- [ ] **T2.6** `TaskCard.tsx`: front/back with a CSS 3D flip (`rotateY`; a fade under reduced motion). Cramped shapes (triangle, diamond) flip into a larger card of the same color. Auto flip back after 8 s.
+- [ ] **T2.7** `useTapOrDoubleTap.ts`: one tap fires after 250 ms; two taps within 250 ms fire the double-tap action only. Keyboard: Enter = flip, Space = tick.
+  *Done when:* tests with fake timers pass.
+- [ ] **T2.8** `useTicks.ts` (local only for now): key `mu-whatsleft:ticks:<threadKey>`, toggle, survives reload.
+- [ ] **T2.9** `Board.tsx` + header ("N left") + footer placeholder; `/demo` with ~12 fake tasks covering all types, lengths and urgencies (incl. one due in 2 minutes).
+- 🛑 **Checkpoint 1**: you try it on phone + laptop. Pick shapes, palette and fonts; tune flip, back layout and tap timing.
+
+### Phase 3: Database + real boards
+- [ ] **T3.1** `lib/db.ts`: cached `MongoClient` (on `globalThis` in dev); `ensureIndexes()` for all collections.
+- [ ] **T3.2** `lib/threads.ts`: types + `getThreadBySlug` (drops expired tasks, sorts by `dueAt`, strips `editorEmails` for non-editors), `getArchive`, `latestArchiveFor(originalSlug)`. `scripts/seed.ts` inserts `60a-3.1`.
+- [ ] **T3.3** `/[slug]/page.tsx`: lowercase redirect, renders the Board with real data. `not-found.tsx` shows the archived notice if `latestArchiveFor` finds one, else "Nobody has made /60a yet. Create it?".
+- [ ] **T3.4** `/api/threads/[slug]/version` + `usePolling`: every 5 s while visible, fetch the version; if it changed, `router.refresh()`. Pause when hidden; refetch on focus.
+- [ ] **T3.5** `scripts/backup.ts`: JSON export of `threads`, `archives`, `ticks`, `reports` (run manually or weekly).
+- 🛑 **Checkpoint 2**: settle slug rules and homepage copy.
+
+### Phase 4: Sign-in, creating threads, tick sync
+- [ ] **T4.1** `lib/auth.ts` (Better Auth, Google, MongoDB adapter), `app/api/auth/[...all]/route.ts`, `lib/auth-client.ts`. Footer link: "sign in to sync ticks" ↔ "signed in as … · sign out".
+- [ ] **T4.2** `lib/slug.ts`: normalize, validate, reserved list.
+  *Done when:* tests pass.
+- [ ] **T4.3** `/new` + `createThread` action: sign-in gate, slug checks, duplicate key (Mongo 11000) → friendly "taken" message, max 10 active threads per user. Redirects to the new board.
+- [ ] **T4.4** Home page: go-to box (normalizes input, navigates), "Create a thread", "Your threads" (owned + editor-of, active + archived).
+- [ ] **T4.5** Tick sync: `ticks` collection; `toggleTick` action; on sign-in, merge local + server (union) and write both. When signed in, `useTicks` uses server state with optimistic local updates.
+- 🛑 **Checkpoint 3**: walk through edit mode together (popover, "+" shape, settings panel).
+
+### Phase 5: Edit mode + archive
+- [ ] **T5.1** `lib/permissions.ts`: `roleFor(thread, user)` → `admin | owner | editor | viewer`; `can(role, action)` matching the A1 table.
+  *Done when:* tests cover every row of the table.
+- [ ] **T5.2** Task actions: `addTask`, `updateTask`, `deleteTask`, `rerollLook`. Each one: session → role check → zod → write → `version++` → `revalidatePath`. Rate limit 60 edits/min per user.
+- [ ] **T5.3** UI: `EditToggle` (editor+ only), `AddTaskShape` (dashed "+", first on the board), `TaskEditor` popover (name, date, time, course with suggestions, type, description, re-roll, delete with confirm). In edit mode, a tap opens the editor instead of flipping.
+- [ ] **T5.4** `ThreadSettings` panel: rename, editor list (invite/remove by email; the creator can't be removed), Archive (creator), Delete (creator, typed confirmation).
+- [ ] **T5.5** Archive: `archiveThread` copies the thread to `archives` as `<slug>-<year>` (+ collision suffix) and deletes it from `threads`, in a transaction. `/archive/[archiveSlug]` is a read-only board (no polling, no edit).
+
+### Phase 6: Moderation
+- [ ] **T6.1** Footer "report" link → small dialog (reason ≤300) → `reportThread` action. Max 3 reports/hour per reporter, deduplicated per thread.
+- [ ] **T6.2** `lib/email.ts`: email every `ADMIN_EMAILS` address via Resend with the thread link, reason and time. If email fails, the report is still saved.
+- [ ] **T6.3** `/admin` (admin only, else 404): open reports → Dismiss / Delete thread / Take over (admin becomes owner) / Open thread.
+
+### Phase 7: Polish
+- [ ] **T7.1** `opengraph-image.tsx` per thread: "60A · 3.1 — 7 things left" on cork, for group-chat previews.
+- [ ] **T7.2** Empty board ("Nothing left. Go sleep."), `error.tsx`, `loading.tsx`, favicon.
+- [ ] **T7.3** Accessibility: accessible name per shape ("Final Exam, due 21 December 10:00 AM, 3 days left, not done"), focus rings, contrast ≥ 4.5:1 for every palette pair, reduced-motion pass.
+- [ ] **T7.4** Security headers (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`). Review that no editor emails leak to non-editors in page props.
+- 🛑 **Checkpoint 4**: full review before going live.
+
+### Phase 8: Deploy
+- [ ] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL.
+- [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); publish the consent screen.
+- [ ] **T8.3** Attach `mu-whatsleft.com` (when bought); verify the Resend domain sender.
+
+---
+
+## A6. Verification
+
+**Vitest:** time, look, slug, permissions (every role × action), tap/double-tap timing, tick merge.
+
+**Browser (built-in pane), at 375 px and desktop width:**
+- Shapes readable front and back; countdowns tick; tap flips, flips back after 8 s; double-tap ticks without flipping.
+- Ticks survive reload; incognito starts clean; sign in on a second browser and the ticks merge.
+- Edit in browser A, and it appears in browser B within ~5 s.
+- Roles: visitor (no Edit toggle), editor (no Archive/Delete), creator (all), stranger calling an action directly (rejected), admin (`/admin` works; others get 404).
+- Archive: the old slug shows the notice, the archive URL is read-only, and the slug can be created again.
+- Report: saved in the DB, email arrives, admin can dismiss/delete.
+- A task due in 1 min becomes "Time's up", then disappears after 24 h (tested with a faked clock).
+
+**After deploy:** Google sign-in works on production; a thread link pasted in Messenger/WhatsApp shows the preview card.

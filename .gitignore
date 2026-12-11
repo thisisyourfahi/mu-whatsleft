@@ -1,0 +1,21 @@
+# web/ has its own .gitignore for Next.js build output; these rules cover the whole repo.
+
+# dependencies & build output (anywhere)
+node_modules/
+.next/
+out/
+coverage/
+
+# secrets: never commit env files (an example file with no real values is allowed)
+.env*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# logs
+*.log
