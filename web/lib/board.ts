@@ -1,0 +1,23 @@
+import { isExpired } from "./time";
+
+type BoardTask = { id: string; dueAt: Date };
+
+/**
+ * The tasks a board shows: sorted by deadline (soonest first), without those
+ * that passed more than 24 h ago. With `now` null (on the server, before the
+ * browser has a clock) nothing is filtered by time; the server-side query
+ * already drops expired tasks (T3.2).
+ */
+export function visibleTasks<T extends BoardTask>(tasks: readonly T[], now: Date | null): T[] {
+  const shown = now === null ? [...tasks] : tasks.filter((t) => !isExpired(t.dueAt, now));
+  // Same deadline: keep a stable order by id so every visitor sees the same board.
+  return shown.sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime() || a.id.localeCompare(b.id));
+}
+
+/**
+ * "N left": shown tasks this visitor hasn't ticked. Tasks past their deadline
+ * ("Time's up") still count until ticked or hidden 24 h later.
+ */
+export function countLeft(shown: readonly BoardTask[], ticked: ReadonlySet<string>): number {
+  return shown.filter((t) => !ticked.has(t.id)).length;
+}

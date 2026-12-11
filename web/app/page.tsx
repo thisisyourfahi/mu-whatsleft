@@ -1,4 +1,4 @@
-import { TempCardGrid } from "@/components/TempCardGrid";
+import Link from "next/link";
 
 // Placeholder home: an empty cork board. The real homepage
 // ("Which batch?" box + Create a thread) is task T4.4.
@@ -8,11 +8,15 @@ export default function Home() {
       <h1 className="-rotate-2 rounded-note bg-paper px-6 py-3 text-3xl font-bold tracking-tight shadow-pinned sm:text-5xl">
         MU What&rsquo;s Left
       </h1>
-      {/* TEMPORARY (T2.4): sample board, remove in T2.9 */}
-      <p className="mt-10 rotate-1 rounded-note bg-paper/90 px-4 py-2 text-base shadow-pinned">
-        Sample board (temporary)
+      <p className="mt-16 rotate-1 rounded-note bg-paper/90 px-4 py-2 text-base shadow-pinned">
+        Nothing pinned here yet.
       </p>
-      <TempCardGrid />
+      <Link
+        href="/demo"
+        className="mt-6 -rotate-1 rounded-note bg-paper px-4 py-2 text-base font-bold underline decoration-2 underline-offset-4 shadow-pinned"
+      >
+        See the demo board &rarr;
+      </Link>
     </main>
   );
 }
