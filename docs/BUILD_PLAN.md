@@ -187,7 +187,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 ### Phase 2: Board with fake data (`/demo`)
 - [x] **T2.1** `lib/time.ts`: `dhakaToUtc(date, time)`, `utcToDhaka`, `formatDue(dueAt)` → "21 December · 10:00 AM", `countdownParts(dueAt, now)` + `formatCountdown` → "3d 04h 12m 09s", `isPastDue`, `isExpired` (past + 24 h), `isDueSoon` (< 24 h left). Fixed UTC+6 offset, no Intl, so server and browser output match.
   *Done when:* tests pass for each, including month/year boundaries.
-- [ ] **T2.2** `components/useNow.ts`: a single module-level 1 s ticker aligned to second boundaries, exposed via `useSyncExternalStore`; it stops when there are no subscribers.
+- [x] **T2.2** `components/useNow.ts`: a single module-level 1 s ticker aligned to second boundaries, exposed via `useSyncExternalStore`; it stops when there are no subscribers.
 - [ ] **T2.3** `Countdown.tsx`: tabular numerals, red under 24 h, "Time's up" when past. It renders after mount (the server shows only the date), which avoids hydration mismatches.
 - [ ] **T2.4** `components/shapes/*`: 12 draft shapes:
   circle · blob (slow morph) · tilted sticky note with tape · triangle · hexagon · starburst · ticket stub · torn index card · speech bubble · pill · diamond · polaroid.
