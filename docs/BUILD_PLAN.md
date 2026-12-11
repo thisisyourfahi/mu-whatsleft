@@ -77,12 +77,12 @@ Rate limits on edits and reports · no analytics/trackers · security headers ·
 
 | Part | Choice |
 |---|---|
-| Framework | Next.js (latest, App Router, TypeScript) |
+| Framework | Next.js (latest, App Router, TypeScript); dev and build use **webpack** (`--webpack`), because Turbopack didn't hot-reload Tailwind changes |
 | Hosting | Vercel (free Hobby) |
 | Database | MongoDB Atlas M0 + official `mongodb` driver (one shared client for app + auth) |
 | Auth | Better Auth: Google provider + MongoDB adapter |
 | Validation | zod |
-| Styling | Tailwind CSS + hand-written CSS/SVG shapes; Courier Prime via `next/font` |
+| Styling | Tailwind CSS (via `@tailwindcss/postcss`) + hand-written CSS/SVG shapes; Courier Prime via `next/font` |
 | Email | Resend (report notifications) |
 | Tests | Vitest |
 
