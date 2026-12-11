@@ -1,26 +1,111 @@
 @import "tailwindcss";
 
+/* ───────────── Design tokens ─────────────
+   Change the look here. The shape palette is a PLACEHOLDER until
+   checkpoint 1, where we pick the real colors together. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Board */
+  --cork: #b5824f;
+  --cork-dark: #8a5a2e;
+  --ink: #2a1b0f;           /* text on paper / light shapes */
+  --paper: #fbf6ea;         /* labels, cards */
+  --danger: #c0262d;        /* countdown under 24 h */
+  --focus: #1d4ed8;         /* keyboard focus ring */
+
+  /* Shape palette (placeholder) */
+  --shape-tomato: #ef5b4c;
+  --shape-sunflower: #ffcf3f;
+  --shape-mint: #7fd8b4;
+  --shape-sky: #6cb8f0;
+  --shape-lilac: #b79cf0;
+  --shape-bubblegum: #f59ac3;
+  --shape-tangerine: #ff9a3c;
+  --shape-lime: #c4e86b;
+  --shape-teal: #2fa6a0;
+  --shape-cream: #fff3c9;
+
+  /* Shape corners & shadow */
+  --radius-note: 4px;
+  --radius-card: 10px;
+  --shadow-pinned: 0 2px 3px rgb(40 20 0 / 0.25), 0 8px 18px rgb(40 20 0 / 0.25);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* Courier Prime is the default for everything, incl. Tailwind's mono. */
+  --font-sans: var(--font-courier-prime), "Courier New", Courier, monospace;
+  --font-mono: var(--font-courier-prime), "Courier New", Courier, monospace;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-cork: var(--cork);
+  --color-cork-dark: var(--cork-dark);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-danger: var(--danger);
+  --color-tomato: var(--shape-tomato);
+  --color-sunflower: var(--shape-sunflower);
+  --color-mint: var(--shape-mint);
+  --color-sky: var(--shape-sky);
+  --color-lilac: var(--shape-lilac);
+  --color-bubblegum: var(--shape-bubblegum);
+  --color-tangerine: var(--shape-tangerine);
+  --color-lime: var(--shape-lime);
+  --color-teal: var(--shape-teal);
+  --color-cream: var(--shape-cream);
+
+  --radius-note: var(--radius-note);
+  --radius-card: var(--radius-card);
+  --shadow-pinned: var(--shadow-pinned);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* ───────────── Cork board (CSS only, no image download) ─────────────
+   Three SVG noise layers (data URIs), top to bottom:
+   dark granules, light flecks, fine grain; then the base cork color.
+   Noise is irregular, so it reads as cork rather than a dot grid.
+   Tile sizes differ so their repeats don't line up. A fixed vignette
+   darkens the edges. */
+.cork {
+  background-color: var(--cork);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.32' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .27 0 0 0 0 .13 0 0 0 0 .03 0 0 0 2.6 -1.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='310' height='310'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .96 0 0 0 0 .82 0 0 0 0 .6 0 0 0 2.8 -1.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .33 0 0 0 0 .18 0 0 0 0 .06 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 260px 260px, 310px 310px, 180px 180px;
+}
+
+.cork::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(60 30 0 / 0.35) 100%);
+  z-index: 0;
+}
+
+.cork > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ───────────── Focus ───────────── */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ───────────── Reduced motion ─────────────
+   If the device asks for less motion, switch animations off everywhere.
+   (Components can still swap a flip for a fade on their own.) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

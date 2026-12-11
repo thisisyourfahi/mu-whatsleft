@@ -57,12 +57,16 @@ The creator archives → the thread moves to `/archive/<slug>-<year>` (with `-2`
 ### Moderation
 A footer "report" link on every thread. Each report is saved, emailed to the admins (Resend) and listed on `/admin`.
 
+### Typography
+**Courier Prime** is the site-wide default font (self-hosted via `next/font`, weights 400/700, so it looks the same on Android, iPhone and laptops; no requests to Google). Countdowns use it too, since it's monospaced and digits never jitter.
+
 ### Defaults (no discussion needed)
 Rate limits on edits and reports · no analytics/trackers · security headers · plain-text descriptions with clickable links · error & loading states · manual backup script (Atlas M0 has no automatic backups).
 
 ### Still open (settled at checkpoints)
 - Final shape list (draft of 12 in T2.4)
-- Color palette and fonts
+- Color palette
+- Whether any accent font joins Courier Prime (e.g. handwritten on sticky notes)
 - Back-of-card design and flip feel
 - Slug rules (draft: `^[a-z0-9][a-z0-9.-]{1,31}$`, first come first served)
 - Homepage copy
@@ -78,7 +82,7 @@ Rate limits on edits and reports · no analytics/trackers · security headers ·
 | Database | MongoDB Atlas M0 + official `mongodb` driver (one shared client for app + auth) |
 | Auth | Better Auth: Google provider + MongoDB adapter |
 | Validation | zod |
-| Styling | Tailwind CSS + hand-written CSS/SVG shapes, fonts via `next/font` |
+| Styling | Tailwind CSS + hand-written CSS/SVG shapes; Courier Prime via `next/font` |
 | Email | Resend (report notifications) |
 | Tests | Vitest |
 
@@ -174,11 +178,11 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [ ] **T0.4 GitHub + Vercel accounts** ready (used in Phase 8).
 
 ### Phase 1: Scaffold
-- [ ] **T1.1** `create-next-app` (TS, Tailwind, ESLint, App Router), `git init`, `.gitignore` covers `.env*`.
+- [x] **T1.1** `create-next-app` (TS, Tailwind, ESLint, App Router), `git init`, `.gitignore` covers `.env*`.
   *Done when:* dev server shows the default page and the first commit is made.
-- [ ] **T1.2** Install `mongodb better-auth zod nanoid resend`, dev `vitest`. Add a `test` script.
-- [ ] **T1.3** `lib/env.ts`: zod-parse env vars, fail fast with a clear message.
-- [ ] **T1.4** Root layout: placeholder fonts, cork background, global CSS tokens (palette, radii), `prefers-reduced-motion` base rules.
+- [x] **T1.2** Install `mongodb better-auth zod nanoid resend`, dev `vitest`. Add a `test` script.
+- [x] **T1.3** `lib/env.ts`: zod-checked env vars, validated lazily per setting on first use, with clear errors; `.env.example`.
+- [x] **T1.4** Root layout: Courier Prime as the default font, CSS-only cork background, global CSS tokens (placeholder palette, radii), `prefers-reduced-motion` base rules, empty-board home page, template assets removed.
 
 ### Phase 2: Board with fake data (`/demo`)
 - [ ] **T2.1** `lib/time.ts`: `dhakaToUtc(date, time)`, `formatDue(dueAt)` → "21 December · 10:00 AM", `countdownParts(dueAt, now)`, `isPastDue`, `isExpired` (past + 24 h).
@@ -196,7 +200,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   *Done when:* tests with fake timers pass.
 - [ ] **T2.8** `useTicks.ts` (local only for now): key `mu-whatsleft:ticks:<threadKey>`, toggle, survives reload.
 - [ ] **T2.9** `Board.tsx` + header ("N left") + footer placeholder; `/demo` with ~12 fake tasks covering all types, lengths and urgencies (incl. one due in 2 minutes).
-- 🛑 **Checkpoint 1**: you try it on phone + laptop. Pick shapes, palette and fonts; tune flip, back layout and tap timing.
+- 🛑 **Checkpoint 1**: you try it on phone + laptop. Pick shapes, palette and any accent font; tune flip, back layout and tap timing.
 
 ### Phase 3: Database + real boards
 - [ ] **T3.1** `lib/db.ts`: cached `MongoClient` (on `globalThis` in dev); `ensureIndexes()` for all collections.
