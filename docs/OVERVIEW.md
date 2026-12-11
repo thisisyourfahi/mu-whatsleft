@@ -1,6 +1,6 @@
 # MU What's Left: how it's built and why
 
-One public page per batch (`mu-whatsleft.com/60a-3.1`) showing everything still due, as a playful pinboard with live countdowns.
+One public page per batch (`mu-whatsleft.com/60a-3.1`) showing everything still due, as a cork pinboard: a grid of task cards in deadline order, each spanning a different random number of columns and rows, colored by task type, with live countdowns.
 
 | Property | What | Why | How |
 |---|---|---|---|
@@ -9,8 +9,8 @@ One public page per batch (`mu-whatsleft.com/60a-3.1`) showing everything still 
 | **Security** | Only the creator/editors can change a thread | Stops people messing with deadlines | Google sign-in; every change re-checks your role on the server; input limits and rate limits |
 | **Privacy** | Viewing and ticking need no account; no trackers | Students shouldn't have to hand over data just to see deadlines | Ticks are saved in your browser, and in your account only if you sign in; editor emails are never shown publicly |
 | **Moderation** | Fake or offensive threads can be removed fast | Anyone can create a thread | Report button → email to you + /admin page where you can delete or take over |
-| **Accessibility** | Works with keyboard, screen readers and reduced motion | Playful shouldn't mean unusable | Each shape is a real button with a spoken label; good color contrast; animations off when the device asks |
-| **Mobile-first** | Designed for phones first | That's where students will open it | Flexible sizes, touch gestures, no double-tap zoom on shapes |
+| **Accessibility** | Works with keyboard, screen readers and reduced motion | Playful shouldn't mean unusable | Each card is a real button with a spoken label; good color contrast; animations off when the device asks |
+| **Mobile-first** | Designed for phones first | That's where students will open it | 3-column grid on phones (8 on laptops), text that scales to each card, touch gestures, no double-tap zoom on cards |
 | **Reliability** | Correct countdowns for everyone | Wrong times = missed exams | All times stored in UTC, entered and shown in Bangladesh time; deadline time is required |
 | **Cost** | Free to run | Student project | Free tiers: Vercel (hosting), MongoDB Atlas (database), Resend (emails); only the domain costs money |
 | **Longevity** | Old semesters don't clog URLs | Batches reuse names like /60a | Archive moves a thread to /archive/… and frees its URL |

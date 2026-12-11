@@ -5,7 +5,7 @@ Detailed, task-by-task plan for building the site. Each task has a **Done when**
 
 ## Context
 
-At the end of every semester, Metropolitan University students lose track of 10–15 pending items (assignments, quizzes, CTs, projects). The goal is **not** a to-do app. Each batch/semester gets one public URL (`mu-whatsleft.com/60a-3.1`) that shows everything still due, in deadline order, as a playful **cork pinboard** where every task has its own shape and a live countdown.
+At the end of every semester, Metropolitan University students lose track of 10–15 pending items (assignments, quizzes, CTs, projects). The goal is **not** a to-do app. Each batch/semester gets one public URL (`mu-whatsleft.com/60a-3.1`) that shows everything still due, in deadline order, as a playful **cork pinboard**: a grid of rectangular task cards, each spanning a different, random number of columns and rows, each with a live countdown.
 
 ---
 
@@ -14,14 +14,25 @@ At the end of every semester, Metropolitan University students lose track of 10�
 ### Viewing & ticking
 - Thread URL `/<slug>`, public, no account needed. `/60A` → `/60a`.
 - Header: thread title + **"N left"** (your un-ticked, not-expired tasks). Footer: tiny "sign in to sync ticks" / "sign out" link + "report" link.
-- Cork-board background. Tasks are an ordered list by `dueAt`, displayed as a wrapping row with saved random **tilt**, random **size** (S/M/L), offset jitter and uneven spacing.
-- **Front** of a shape: name (big) · due date + time (small, light) · live countdown `3d 04h 12m 09s`. Under 24 h, the countdown turns red.
-- **Single tap** flips the shape (waits ~250 ms to rule out a double-tap). It flips back on tap or after **~8 s**. **Back**: course code · type label · description · due date.
-- **Double-tap** toggles the tick: strikethrough + faded shape, stays in place. **No hint**.
+- Cork-board background. Tasks are an ordered list by `dueAt`, laid out as a **card grid** (see "Card grid" below).
+- **Front** of a card: name (big) · due date + time (small, light) · live countdown `3d 04h 12m 09s`. Under 24 h, the countdown turns red.
+- **Single tap** flips the card (waits ~250 ms to rule out a double-tap). It flips back on tap or after **~8 s**. **Back**: course code · type label · description · due date.
+- **Double-tap** toggles the tick: strikethrough + faded card, stays in place. **No hint**.
 - Keyboard: Enter = flip, Space = tick. `touch-action: manipulation` stops double-tap zoom.
 - Past deadline: "Time's up", greyed out, for **24 h**, then hidden.
 - Tick storage: localStorage per browser. When signed in, **synced to the account** (union merge on sign-in).
 - Board refreshes about every **5 s** while the tab is visible (polling).
+
+### Card grid (replaces the earlier free-form shapes)
+- **No circles, triangles, stars, hexagons or other shapes.** Every task is a **rectangle** in a CSS grid.
+- The variety comes from each card's **span**: a random number of columns and rows, e.g. 2 columns × 3 rows, 1 column × 5 rows.
+  - Columns: **3 on phones**, **8 on laptops** (5 on tablets in between, to keep cards readable).
+  - Card span: **1–3 columns × 2–5 rows**, short rows (~56 px) so row spans make real height differences. A 1-column card is always at least 3 rows tall so its text fits.
+  - The span is picked at random when the task is created and saved, so the board looks the same for everyone on every visit. Editors can re-roll it.
+- **Strict deadline order**: cards fill the grid left→right, top→bottom by `dueAt`, with no reordering to fill gaps. Where a span doesn't fit, cork shows through as an empty gap, like a real pinboard.
+- **Tiny tilt**: each card is turned a random ±1–2°, as if pinned by hand. Still clearly a grid.
+- **Color by task type**: Assignment, Quiz, CT, Project and Exam each have one color; a task with no type uses plain paper. Card style is otherwise identical.
+- Text scales to the card's size (CSS container queries), so a narrow card stacks its countdown onto two lines instead of clipping.
 
 ### Task fields
 | Field | Rules | Shown |
@@ -29,7 +40,7 @@ At the end of every semester, Metropolitan University students lose track of 10�
 | Name | 1–80 chars | Front, big |
 | Due date + time | Both **required**, Asia/Dhaka (UTC+6), stored UTC | Front, small & light |
 | Course code | Free text, suggestions from codes already used in that thread | Back |
-| Type | Assignment / Quiz / CT / Project / Exam, label only | Back |
+| Type | Optional: Assignment / Quiz / CT / Project / Exam | Back as a label; also **sets the card's color** |
 | Description | Optional, ≤500, plain text, links clickable | Back |
 
 ### Accounts & roles
@@ -64,9 +75,9 @@ A footer "report" link on every thread. Each report is saved, emailed to the adm
 Rate limits on edits and reports · no analytics/trackers · security headers · plain-text descriptions with clickable links · error & loading states · manual backup script (Atlas M0 has no automatic backups).
 
 ### Still open (settled at checkpoints)
-- Final shape list (draft of 12 in T2.4)
-- Color palette
-- Whether any accent font joins Courier Prime (e.g. handwritten on sticky notes)
+- The 5 type colors (+ the no-type paper color)
+- Span ranges, row height and tablet column count (drafts above)
+- Whether any accent font joins Courier Prime (e.g. handwritten for the page title)
 - Back-of-card design and flip feel
 - Slug rules (draft: `^[a-z0-9][a-z0-9.-]{1,31}$`, first come first served)
 - Homepage copy
@@ -82,7 +93,7 @@ Rate limits on edits and reports · no analytics/trackers · security headers ·
 | Database | MongoDB Atlas M0 + official `mongodb` driver (one shared client for app + auth) |
 | Auth | Better Auth: Google provider + MongoDB adapter |
 | Validation | zod |
-| Styling | Tailwind CSS (via `@tailwindcss/postcss`) + hand-written CSS/SVG shapes; Courier Prime via `next/font` |
+| Styling | Tailwind CSS (via `@tailwindcss/postcss`); CSS grid + container queries for the cards; Courier Prime via `next/font` |
 | Email | Resend (report notifications) |
 | Tests | Vitest |
 
@@ -96,8 +107,9 @@ threads {            // unique index: slug
   tasks: [{
     id,                       // nanoid; also the tick key
     title, dueAt: Date,       // UTC
-    course?, type?, description?,
-    look: { shape, color, tilt, size },   // random once at creation, saved
+    course?, type?, description?,         // type also sets the card color
+    look: { colSpan, rowSpan, tilt },     // random once at creation, saved
+                                          // colSpan 1–3, rowSpan 2–5, tilt ±1–2°
     createdBy, createdAt, updatedAt
   }],
   version: number,   // +1 on every change; polled by clients
@@ -157,8 +169,7 @@ lib/
 components/
   Board.tsx, TaskCard.tsx, Countdown.tsx, Footer.tsx, ReportDialog.tsx
   useNow.ts, useTicks.ts, useTapOrDoubleTap.ts, usePolling.ts
-  shapes/*.tsx
-  edit/EditToggle.tsx, edit/AddTaskShape.tsx, edit/TaskEditor.tsx, edit/ThreadSettings.tsx
+  edit/EditToggle.tsx, edit/AddTaskCard.tsx, edit/TaskEditor.tsx, edit/ThreadSettings.tsx
 scripts/  seed.ts, backup.ts
 tests/    time, look, slug, permissions, tap-timing, tick-merge
 docs/     BUILD_PLAN.md, OVERVIEW.md
@@ -189,18 +200,16 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   *Done when:* tests pass for each, including month/year boundaries.
 - [x] **T2.2** `components/useNow.ts`: a single module-level 1 s ticker aligned to second boundaries, exposed via `useSyncExternalStore`; it stops when there are no subscribers.
 - [ ] **T2.3** `Countdown.tsx`: tabular numerals, red under 24 h, "Time's up" when past. It renders after mount (the server shows only the date), which avoids hydration mismatches.
-- [ ] **T2.4** `components/shapes/*`: 12 draft shapes:
-  circle · blob (slow morph) · tilted sticky note with tape · triangle · hexagon · starburst · ticket stub · torn index card · speech bubble · pill · diamond · polaroid.
-  Same contract `{ color, size, children }`; each draws its own background and has its own safe text box.
-  *Done when:* the longest allowed title fits in every shape at every size without clipping.
-- [ ] **T2.5** `lib/look.ts`: random `{shape, color, tilt (−8°…8°), size (S/M/L)}` that avoids the shapes/colors of the thread's last 3 tasks.
+- [ ] **T2.4** Card grid + card style: the board grid (3 / 5 / 8 columns, ~56 px rows, strict order with no dense packing) and the card frame (rectangle, pinned shadow, color by type, tilt, `grid-column: span N` / `grid-row: span N`, container queries so text scales).
+  *Done when:* the longest allowed title + countdown fit without clipping on the smallest card (1 column × 3 rows) at 375 px and 1280 px wide.
+- [ ] **T2.5** `lib/look.ts`: random `{colSpan (1–3), rowSpan (2–5; ≥3 when colSpan is 1), tilt (±1–2°)}` that avoids repeating any span used by the thread's last 3 tasks.
   *Done when:* tests pass.
-- [ ] **T2.6** `TaskCard.tsx`: front/back with a CSS 3D flip (`rotateY`; a fade under reduced motion). Cramped shapes (triangle, diamond) flip into a larger card of the same color. Auto flip back after 8 s.
+- [ ] **T2.6** `TaskCard.tsx`: front/back with a CSS 3D flip (`rotateY`; a fade under reduced motion). The whole card flips in place. Auto flip back after 8 s.
 - [ ] **T2.7** `useTapOrDoubleTap.ts`: one tap fires after 250 ms; two taps within 250 ms fire the double-tap action only. Keyboard: Enter = flip, Space = tick.
   *Done when:* tests with fake timers pass.
 - [ ] **T2.8** `useTicks.ts` (local only for now): key `mu-whatsleft:ticks:<threadKey>`, toggle, survives reload.
 - [ ] **T2.9** `Board.tsx` + header ("N left") + footer placeholder; `/demo` with ~12 fake tasks covering all types, lengths and urgencies (incl. one due in 2 minutes).
-- 🛑 **Checkpoint 1**: you try it on phone + laptop. Pick shapes, palette and any accent font; tune flip, back layout and tap timing.
+- 🛑 **Checkpoint 1**: you try it on phone + laptop. Pick the type colors and any accent font; tune span ranges, row height, flip, back layout and tap timing.
 
 ### Phase 3: Database + real boards
 - [ ] **T3.1** `lib/db.ts`: cached `MongoClient` (on `globalThis` in dev); `ensureIndexes()` for all collections.
@@ -217,13 +226,13 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [ ] **T4.3** `/new` + `createThread` action: sign-in gate, slug checks, duplicate key (Mongo 11000) → friendly "taken" message, max 10 active threads per user. Redirects to the new board.
 - [ ] **T4.4** Home page: go-to box (normalizes input, navigates), "Create a thread", "Your threads" (owned + editor-of, active + archived).
 - [ ] **T4.5** Tick sync: `ticks` collection; `toggleTick` action; on sign-in, merge local + server (union) and write both. When signed in, `useTicks` uses server state with optimistic local updates.
-- 🛑 **Checkpoint 3**: walk through edit mode together (popover, "+" shape, settings panel).
+- 🛑 **Checkpoint 3**: walk through edit mode together (popover, "+" card, settings panel).
 
 ### Phase 5: Edit mode + archive
 - [ ] **T5.1** `lib/permissions.ts`: `roleFor(thread, user)` → `admin | owner | editor | viewer`; `can(role, action)` matching the A1 table.
   *Done when:* tests cover every row of the table.
 - [ ] **T5.2** Task actions: `addTask`, `updateTask`, `deleteTask`, `rerollLook`. Each one: session → role check → zod → write → `version++` → `revalidatePath`. Rate limit 60 edits/min per user.
-- [ ] **T5.3** UI: `EditToggle` (editor+ only), `AddTaskShape` (dashed "+", first on the board), `TaskEditor` popover (name, date, time, course with suggestions, type, description, re-roll, delete with confirm). In edit mode, a tap opens the editor instead of flipping.
+- [ ] **T5.3** UI: `EditToggle` (editor+ only), `AddTaskCard` (dashed "+" card, first in the grid), `TaskEditor` popover (name, date, time, course with suggestions, type, description, re-roll span, delete with confirm). In edit mode, a tap opens the editor instead of flipping.
 - [ ] **T5.4** `ThreadSettings` panel: rename, editor list (invite/remove by email; the creator can't be removed), Archive (creator), Delete (creator, typed confirmation).
 - [ ] **T5.5** Archive: `archiveThread` copies the thread to `archives` as `<slug>-<year>` (+ collision suffix) and deletes it from `threads`, in a transaction. `/archive/[archiveSlug]` is a read-only board (no polling, no edit).
 
@@ -235,7 +244,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 ### Phase 7: Polish
 - [ ] **T7.1** `opengraph-image.tsx` per thread: "60A · 3.1 — 7 things left" on cork, for group-chat previews.
 - [ ] **T7.2** Empty board ("Nothing left. Go sleep."), `error.tsx`, `loading.tsx`, favicon.
-- [ ] **T7.3** Accessibility: accessible name per shape ("Final Exam, due 21 December 10:00 AM, 3 days left, not done"), focus rings, contrast ≥ 4.5:1 for every palette pair, reduced-motion pass.
+- [ ] **T7.3** Accessibility: accessible name per card ("Final Exam, due 21 December 10:00 AM, 3 days left, not done"), focus rings, contrast ≥ 4.5:1 for every palette pair, reduced-motion pass.
 - [ ] **T7.4** Security headers (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`). Review that no editor emails leak to non-editors in page props.
 - 🛑 **Checkpoint 4**: full review before going live.
 
@@ -251,7 +260,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 **Vitest:** time, look, slug, permissions (every role × action), tap/double-tap timing, tick merge.
 
 **Browser (built-in pane), at 375 px and desktop width:**
-- Shapes readable front and back; countdowns tick; tap flips, flips back after 8 s; double-tap ticks without flipping.
+- Cards readable front and back at every span; grid keeps strict deadline order; countdowns tick; tap flips, flips back after 8 s; double-tap ticks without flipping.
 - Ticks survive reload; incognito starts clean; sign in on a second browser and the ticks merge.
 - Edit in browser A, and it appears in browser B within ~5 s.
 - Roles: visitor (no Edit toggle), editor (no Archive/Delete), creator (all), stranger calling an action directly (rejected), admin (`/admin` works; others get 404).

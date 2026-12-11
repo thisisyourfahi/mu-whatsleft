@@ -1,32 +1,37 @@
 @import "tailwindcss";
 
 /* ───────────── Design tokens ─────────────
-   Change the look here. The shape palette is a PLACEHOLDER until
+   Change the look here. The type colors are PLACEHOLDERS until
    checkpoint 1, where we pick the real colors together. */
 :root {
   /* Board */
   --cork: #b5824f;
   --cork-dark: #8a5a2e;
-  --ink: #2a1b0f;           /* text on paper / light shapes */
-  --paper: #fbf6ea;         /* labels, cards */
+  --ink: #2a1b0f;           /* text on paper and on the light card colors */
+  --paper: #fbf6ea;         /* labels; cards with no type */
   --danger: #c0262d;        /* countdown under 24 h */
   --focus: #1d4ed8;         /* keyboard focus ring */
 
-  /* Shape palette (placeholder) */
-  --shape-tomato: #ef5b4c;
-  --shape-sunflower: #ffcf3f;
-  --shape-mint: #7fd8b4;
-  --shape-sky: #6cb8f0;
-  --shape-lilac: #b79cf0;
-  --shape-bubblegum: #f59ac3;
-  --shape-tangerine: #ff9a3c;
-  --shape-lime: #c4e86b;
-  --shape-teal: #2fa6a0;
-  --shape-cream: #fff3c9;
+  /* Card color by task type (placeholder). All cards are rectangles;
+     only their color (by type) and grid span differ. */
+  --type-assignment: #6cb8f0;
+  --type-quiz: #ffcf3f;
+  --type-ct: #ff9a3c;
+  --type-project: #7fd8b4;
+  --type-exam: #b79cf0;
+  --type-none: var(--paper);
 
-  /* Shape corners & shadow */
+  /* Card grid: strict deadline order (no dense packing). Each card spans
+     1–3 columns × 2–5 rows, picked at random and saved per task. */
+  --grid-cols-phone: 3;     /* < 640 px */
+  --grid-cols-tablet: 5;    /* 640–1023 px */
+  --grid-cols-laptop: 8;    /* ≥ 1024 px */
+  --grid-row: 56px;         /* one row unit; short so row spans vary height a lot */
+  --grid-gap: 12px;
+
+  /* Card corners & shadow */
   --radius-note: 4px;
-  --radius-card: 10px;
+  --radius-card: 6px;
   --shadow-pinned: 0 2px 3px rgb(40 20 0 / 0.25), 0 8px 18px rgb(40 20 0 / 0.25);
 }
 
@@ -40,16 +45,12 @@
   --color-ink: var(--ink);
   --color-paper: var(--paper);
   --color-danger: var(--danger);
-  --color-tomato: var(--shape-tomato);
-  --color-sunflower: var(--shape-sunflower);
-  --color-mint: var(--shape-mint);
-  --color-sky: var(--shape-sky);
-  --color-lilac: var(--shape-lilac);
-  --color-bubblegum: var(--shape-bubblegum);
-  --color-tangerine: var(--shape-tangerine);
-  --color-lime: var(--shape-lime);
-  --color-teal: var(--shape-teal);
-  --color-cream: var(--shape-cream);
+  --color-type-assignment: var(--type-assignment);
+  --color-type-quiz: var(--type-quiz);
+  --color-type-ct: var(--type-ct);
+  --color-type-project: var(--type-project);
+  --color-type-exam: var(--type-exam);
+  --color-type-none: var(--type-none);
 
   --radius-note: var(--radius-note);
   --radius-card: var(--radius-card);
