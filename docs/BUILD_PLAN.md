@@ -31,7 +31,7 @@ At the end of every semester, Metropolitan University students lose track of 10�
   - The span is picked at random when the task is created and saved, so the board looks the same for everyone on every visit. Editors can re-roll it.
 - **Strict deadline order**: cards fill the grid left→right, top→bottom by `dueAt`, with no reordering to fill gaps. Where a span doesn't fit, cork shows through as an empty gap, like a real pinboard.
 - **Tiny tilt**: each card is turned a random ±1–2°, as if pinned by hand. Still clearly a grid.
-- **Color by task type**: Assignment, Quiz, CT, Project and Exam each have one color; a task with no type uses plain paper. Card style is otherwise identical.
+- **Color by task type**: Assignment, Quiz, CT, Project and Exam each have one color; a task with no type uses plain paper. Card style is otherwise identical. Palette: earthy / muted (checkpoint 1).
 - Text scales to the card's size (CSS container queries), so a narrow card stacks its countdown onto two lines instead of clipping.
 
 ### Task fields
@@ -69,16 +69,13 @@ The creator archives → the thread moves to `/archive/<slug>-<year>` (with `-2`
 A footer "report" link on every thread. Each report is saved, emailed to the admins (Resend) and listed on `/admin`.
 
 ### Typography
-**Courier Prime** is the site-wide default font (self-hosted via `next/font`, weights 400/700, so it looks the same on Android, iPhone and laptops; no requests to Google). Countdowns use it too, since it's monospaced and digits never jitter.
+**Courier Prime** is the site-wide default font (self-hosted via `next/font`, weights 400/700, so it looks the same on Android, iPhone and laptops; no requests to Google). Countdowns use it too, since it's monospaced and digits never jitter. **No accent font** (checkpoint 1): stamps and titles use Courier Prime too.
 
 ### Defaults (no discussion needed)
 Rate limits on edits and reports · no analytics/trackers · security headers · plain-text descriptions with clickable links · error & loading states · manual backup script (Atlas M0 has no automatic backups).
 
 ### Still open (settled at checkpoints)
-- The 5 type colors (+ the no-type paper color)
-- Span ranges, row height and tablet column count (drafts above)
-- Whether any accent font joins Courier Prime (e.g. handwritten for the page title)
-- Back-of-card design and flip feel
+- ~~Type colors, span odds, row height, accent font, flip feel~~ → settled at checkpoint 1 (see the table under Checkpoint 1 in A5)
 - Slug rules (draft: `^[a-z0-9][a-z0-9.-]{1,31}$`, first come first served)
 - Homepage copy
 
@@ -207,7 +204,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   *Done when:* tests pass.
 - [x] **T2.6** `TaskCard.tsx`: front/back with a CSS 3D flip (`rotateY`; a fade under reduced motion). The whole card flips in place. Auto flip back after 8 s.
   Back: course · type, full title, description, due date; it **scrolls inside the card** when the text doesn't fit (your choice). The 8 s timer restarts on every scroll of the back; the back resets to the top when it flips back. Several cards can be flipped at once. For now a single tap (or Enter) flips; T2.7 adds tap vs double-tap. `Card.tsx` was renamed to `TaskCard.tsx`.
-  Not done yet: links in descriptions aren't clickable (locked decision, no task assigned yet).
+  Not done yet: links in descriptions aren't clickable (scheduled in T7.2, decided at checkpoint 1).
 - [x] **T2.7** `useTapOrDoubleTap.ts`: one tap fires after 250 ms; two taps within 250 ms fire the double-tap action only. Keyboard: Enter = flip, Space = tick.
   *Done when:* tests with fake timers pass.
   Logic is the plain `createTapClassifier` (tested in `tests/tapTiming.test.ts`); the hook wraps it. `TaskCard` takes `ticked` + `onToggleTick` from its parent (the board owns tick state; T2.8 saves it). Double-tap works on either side (a flipped card stays flipped). Ticked look: title struck through on both sides, faces at 50% opacity and greyed. Text on cards can't be selected (so double-click doesn't highlight a word).
@@ -215,7 +212,27 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   Logic in `lib/ticks.ts` (`createTickStore`, tested against a fake storage); `components/useTicks.ts` wraps it with `useSyncExternalStore`. Also: syncs across tabs (storage event); tidies ticks for tasks no longer on the board on each toggle; ignores damaged saved data; if storage is blocked or full, ticks still work for that visit (memory only). Saved ticks appear right after load (the server can't see them). One shared ID rule (`isValidTickId`, 1–64 chars) for saving and loading, so a saved tick is always read back (fixes Lab Report 3 losing its tick: the sample board had used its 80-char title as the ID; samples now use short IDs `s1`…`s11`).
 - [x] **T2.9** `Board.tsx` + header ("N left") + footer placeholder; `/demo` with ~12 fake tasks covering all types, lengths and urgencies (incl. one due in 2 minutes). Remove the temporary `TempCardGrid` from the home page.
   `lib/board.ts`: `visibleTasks` (deadline order, hides tasks > 24 h past due, live while the page is open) and `countLeft` (un-ticked shown tasks; "Time's up" ones still count). "N left" starts at the full count and drops once saved ticks load. `/demo` (`components/DemoBoard.tsx`): 13 fake tasks (12 shown; one 30 h past due is hidden), looks from `pickLook` with fixed seed 2026 (`lib/random.ts`). Home is back to the placeholder with a "See the demo board →" link.
-- 🛑 **Checkpoint 1**: you try it on phone + laptop. Pick the type colors and any accent font; tune span ranges, row height, flip, back layout and tap timing. Fix contrast: the red countdown is only ~2.5–2.8:1 on the placeholder CT (orange) and Exam (purple) colors; target ≥ 4.5:1 (darker red or different type colors). Also check: a ticked card (50% opacity over cork) is clearly "done" but its small text is hard to read; real-finger double-tap and swipe-on-back on a phone. **Gap:** the locked rule says a past-deadline card shows "Time's up" *and is greyed out*; only the "Time's up" text exists so far, and it must still look different from a ticked card. **Phone layout:** with equal odds for all 11 sizes, many cards are 3 columns wide = full width on phones, so the phone board reads like a stacked list (demo: 5 of 12).
+- 🛑 **Checkpoint 1** (held 2026-12-11): you try it on phone + laptop. Pick the type colors and any accent font; tune span ranges, row height, flip, back layout and tap timing. Fix contrast: the red countdown is only ~2.5–2.8:1 on the placeholder CT (orange) and Exam (purple) colors; target ≥ 4.5:1 (darker red or different type colors). Also check: a ticked card (50% opacity over cork) is clearly "done" but its small text is hard to read; real-finger double-tap and swipe-on-back on a phone. **Gap:** the locked rule says a past-deadline card shows "Time's up" *and is greyed out*; only the "Time's up" text exists so far, and it must still look different from a ticked card. **Phone layout:** with equal odds for all 11 sizes, many cards are 3 columns wide = full width on phones, so the phone board reads like a stacked list (demo: 5 of 12).
+
+  **Decided at checkpoint 1:**
+  | Topic | Decision |
+  |---|---|
+  | Type colors | **Earthy / muted**: Assignment `#c9d8e4` dusty blue · Quiz `#f1e3b5` manila · CT `#ecc9a8` kraft · Project `#cfdcc3` sage · Exam `#e3cbd2` dusty rose · no type `#fbf6ea` paper |
+  | Countdown red (< 24 h) | `#a3161f` (≥ 5:1 on every type color) |
+  | "Time's up" card | **Grey card + stamp**: plain grey at full strength, no strikethrough, tilted "TIME'S UP" stamp |
+  | Ticked card | **Unchanged**: 50% faded, greyed, title struck through |
+  | Card sizes | **Narrow cards more likely**: width 1 / 2 / 3 columns ≈ 45% / 35% / 20%; rows equally likely among the allowed ones for that width; the last-3 no-repeat rule stays |
+  | Row height | Keep 56 px |
+  | Flip & tap | Keep: 0.5 s flip, 250 ms tap wait |
+  | Fonts | Courier Prime only (no accent font) |
+  | Clickable links in descriptions | Build in Phase 7 (added to T7.2) |
+  | Still to do by you | Real-phone check of finger double-tap and swiping a card's back |
+
+- [ ] **T2.10** Checkpoint 1 changes:
+  1. `globals.css`: earthy type colors + `--danger: #a3161f`; check every color pair ≥ 4.5:1.
+  2. "Time's up" look: `data-past-due` on the card → grey face (full strength) + tilted "TIME'S UP" stamp (Courier Prime); must stay distinct from ticked; reduced-motion safe.
+  3. `lib/look.ts`: weighted widths (45/35/20), rows equal within a width, last-3 rule kept; update tests (bounds, no-repeat, observed weights within tolerance). The /demo layout will change (same seed, new odds).
+  4. Check at 375 / 768 / 1280 px; lint, tests, build.
 
 ### Phase 3: Database + real boards
 - [ ] **T3.1** `lib/db.ts`: cached `MongoClient` (on `globalThis` in dev); `ensureIndexes()` for all collections.
@@ -249,7 +266,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 
 ### Phase 7: Polish
 - [ ] **T7.1** `opengraph-image.tsx` per thread: "60A · 3.1 — 7 things left" on cork, for group-chat previews.
-- [ ] **T7.2** Empty board ("Nothing left. Go sleep."), `error.tsx`, `loading.tsx`, favicon.
+- [ ] **T7.2** Empty board ("Nothing left. Go sleep."), `error.tsx`, `loading.tsx`, favicon. Clickable links in task descriptions (a tap on a link opens it and doesn't flip or tick the card).
 - [ ] **T7.3** Accessibility: accessible name per card ("Final Exam, due 21 December 10:00 AM, 3 days left, not done"), focus rings, contrast ≥ 4.5:1 for every palette pair, reduced-motion pass.
 - [ ] **T7.4** Security headers (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`). Review that no editor emails leak to non-editors in page props.
 - 🛑 **Checkpoint 4**: full review before going live.
