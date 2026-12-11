@@ -136,8 +136,12 @@ body {
   transform-style: preserve-3d;
   transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.3, 1);
   cursor: pointer;
-  /* No double-tap zoom on cards (double-tap will tick, T2.7). */
+  /* No double-tap zoom on cards: double-tap ticks. */
   touch-action: manipulation;
+  /* Double-clicking would otherwise highlight a word while ticking. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
   border-radius: var(--radius-card);
 }
 
@@ -194,6 +198,20 @@ body {
   line-height: 1.35;
   overflow-wrap: anywhere;
   white-space: pre-line; /* keep the editor's line breaks */
+}
+
+/* Ticked (this visitor has done it): title struck through on both sides,
+   card faded and greyed, stays in place. Set on the faces, not .card-inner,
+   because fading .card-inner would flatten the 3D flip. */
+.card[data-ticked="true"] .card-face {
+  opacity: 0.5;
+  filter: saturate(0.3);
+}
+
+.card[data-ticked="true"] .card-title,
+.card[data-ticked="true"] .card-back-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.12em;
 }
 
 /* Title: grows with the card, never below 12 px. It takes the space left

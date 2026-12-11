@@ -208,11 +208,12 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [x] **T2.6** `TaskCard.tsx`: front/back with a CSS 3D flip (`rotateY`; a fade under reduced motion). The whole card flips in place. Auto flip back after 8 s.
   Back: course · type, full title, description, due date; it **scrolls inside the card** when the text doesn't fit (your choice). The 8 s timer restarts on every scroll of the back; the back resets to the top when it flips back. Several cards can be flipped at once. For now a single tap (or Enter) flips; T2.7 adds tap vs double-tap. `Card.tsx` was renamed to `TaskCard.tsx`.
   Not done yet: links in descriptions aren't clickable (locked decision, no task assigned yet).
-- [ ] **T2.7** `useTapOrDoubleTap.ts`: one tap fires after 250 ms; two taps within 250 ms fire the double-tap action only. Keyboard: Enter = flip, Space = tick.
+- [x] **T2.7** `useTapOrDoubleTap.ts`: one tap fires after 250 ms; two taps within 250 ms fire the double-tap action only. Keyboard: Enter = flip, Space = tick.
   *Done when:* tests with fake timers pass.
+  Logic is the plain `createTapClassifier` (tested in `tests/tapTiming.test.ts`); the hook wraps it. `TaskCard` takes `ticked` + `onToggleTick` from its parent (the board owns tick state; T2.8 saves it). Double-tap works on either side (a flipped card stays flipped). Ticked look: title struck through on both sides, faces at 50% opacity and greyed. Text on cards can't be selected (so double-click doesn't highlight a word).
 - [ ] **T2.8** `useTicks.ts` (local only for now): key `mu-whatsleft:ticks:<threadKey>`, toggle, survives reload.
 - [ ] **T2.9** `Board.tsx` + header ("N left") + footer placeholder; `/demo` with ~12 fake tasks covering all types, lengths and urgencies (incl. one due in 2 minutes). Remove the temporary `TempCardGrid` from the home page.
-- 🛑 **Checkpoint 1**: you try it on phone + laptop. Pick the type colors and any accent font; tune span ranges, row height, flip, back layout and tap timing. Fix contrast: the red countdown is only ~2.5–2.8:1 on the placeholder CT (orange) and Exam (purple) colors; target ≥ 4.5:1 (darker red or different type colors).
+- 🛑 **Checkpoint 1**: you try it on phone + laptop. Pick the type colors and any accent font; tune span ranges, row height, flip, back layout and tap timing. Fix contrast: the red countdown is only ~2.5–2.8:1 on the placeholder CT (orange) and Exam (purple) colors; target ≥ 4.5:1 (darker red or different type colors). Also check: a ticked card (50% opacity over cork) is clearly "done" but its small text is hard to read; real-finger double-tap and swipe-on-back on a phone.
 
 ### Phase 3: Database + real boards
 - [ ] **T3.1** `lib/db.ts`: cached `MongoClient` (on `globalThis` in dev); `ensureIndexes()` for all collections.

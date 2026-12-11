@@ -5,23 +5,31 @@ import { formatDue } from "@/lib/time";
 import { TASK_TYPE_LABELS, type Task } from "@/lib/task";
 import { Countdown } from "./Countdown";
 import { useLineClamp } from "./useLineClamp";
+import { useTapOrDoubleTap } from "./useTapOrDoubleTap";
 
 /** The back flips to the front this long after the last tap or scroll. */
 export const AUTO_FLIP_BACK_MS = 8000;
 
 type Props = {
   task: Pick<Task, "title" | "dueAt" | "type" | "look" | "course" | "description">;
+  /** Whether this visitor has ticked the task (the board owns this state). */
+  ticked: boolean;
+  /** Called on double-tap / Space: the board flips `ticked`. */
+  onToggleTick: () => void;
 };
 
 /**
- * One task as a rectangular card in the grid. Tap to flip it over and read
- * the back (full title, course · type, description, due date); it flips back
- * on another tap or 8 s after the last scroll. The back scrolls when its text
- * doesn't fit. Must be placed inside a `.card-grid` list.
+ * One task as a rectangular card in the grid.
  *
- * For now a single tap flips. T2.7 adds tap vs double-tap (double-tap ticks).
+ * - Tap: flip over to the back (full title, course · type, description, due
+ *   date). It flips back on another tap or 8 s after the last tap or scroll.
+ *   The back scrolls when its text doesn't fit.
+ * - Double-tap (or mouse double-click): tick / untick, on either side.
+ * - Keyboard: Enter flips, Space ticks.
+ *
+ * Must be placed inside a `.card-grid` list.
  */
-export function TaskCard({ task }: Props) {
+export function TaskCard({ task, ticked, onToggleTick }: Props) {
   const titleRef = useLineClamp<HTMLHeadingElement>();
   const backRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -52,11 +60,20 @@ export function TaskCard({ task }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flipped]);
 
-  const toggle = () => setFlipped((f) => !f);
+  const flip = () => setFlipped((f) => !f);
+  const tick = () => {
+    onToggleTick();
+    if (flipped) startTimer(); // ticking the back counts as using it
+  };
+  const onTap = useTapOrDoubleTap(flip, tick);
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      toggle();
+      flip();
+    } else if (e.key === " ") {
+      e.preventDefault(); // don't scroll the page
+      tick();
     }
   };
 
@@ -79,13 +96,21 @@ export function TaskCard({ task }: Props) {
   const meta = [task.course, task.type && TASK_TYPE_LABELS[task.type]].filter(Boolean).join(" · ");
 
   return (
-    <li className="card" style={style} data-type={task.type ?? "none"} data-flipped={flipped}>
+    <li
+      className="card"
+      style={style}
+      data-type={task.type ?? "none"}
+      data-flipped={flipped}
+      data-ticked={ticked}
+    >
       <div
         className="card-inner"
         role="button"
         tabIndex={0}
-        aria-pressed={flipped}
-        onClick={toggle}
+        // A toggle button: "pressed" = ticked as done. (The full spoken
+        // label comes in T7.3.)
+        aria-pressed={ticked}
+        onClick={onTap}
         onKeyDown={onKeyDown}
       >
         <div className="card-face card-front" aria-hidden={flipped}>

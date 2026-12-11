@@ -45,13 +45,28 @@ export function TempCardGrid() {
   const now = useNow();
   // Fix the deadlines at the moment the page first has a clock (in the browser).
   const [base, setBase] = useState<number | null>(null);
+  // Ticks live in memory for now (lost on reload); T2.8 saves them.
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   if (now !== null && base === null) setBase(now.getTime());
   if (base === null) return null;
+
+  const toggleTick = (key: string) =>
+    setTicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   return (
     <ol className="card-grid mt-10 w-full max-w-[1400px]">
       {SAMPLES.map(({ inMs, ...task }) => (
-        <TaskCard key={task.title} task={{ ...task, dueAt: new Date(base + inMs) }} />
+        <TaskCard
+          key={task.title}
+          task={{ ...task, dueAt: new Date(base + inMs) }}
+          ticked={ticked.has(task.title)}
+          onToggleTick={() => toggleTick(task.title)}
+        />
       ))}
     </ol>
   );
