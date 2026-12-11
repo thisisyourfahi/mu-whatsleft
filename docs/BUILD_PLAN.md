@@ -205,7 +205,9 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   Built as `.card-grid` / `.card` in `globals.css`, `components/Card.tsx` (front side), `components/useLineClamp.ts` (cuts a too-long title with "…" after the lines that fit), shared types in `lib/task.ts`. Long titles are cut only on the narrowest phone cards; the full title goes on the back (T2.6). Temporary sample board: `components/TempCardGrid.tsx` on the home page.
 - [x] **T2.5** `lib/look.ts`: random `{colSpan (1–3), rowSpan (2–5; ≥3 when colSpan is 1), tilt (±1–2°)}` that avoids repeating any span used by the thread's last 3 tasks. `pickLook(recent, random?)`: the 11 sizes in `SPANS` are equally likely; tilt rounded to 0.1°; `recent` is in creation order.
   *Done when:* tests pass.
-- [ ] **T2.6** `TaskCard.tsx`: front/back with a CSS 3D flip (`rotateY`; a fade under reduced motion). The whole card flips in place. Auto flip back after 8 s.
+- [x] **T2.6** `TaskCard.tsx`: front/back with a CSS 3D flip (`rotateY`; a fade under reduced motion). The whole card flips in place. Auto flip back after 8 s.
+  Back: course · type, full title, description, due date; it **scrolls inside the card** when the text doesn't fit (your choice). The 8 s timer restarts on every scroll of the back; the back resets to the top when it flips back. Several cards can be flipped at once. For now a single tap (or Enter) flips; T2.7 adds tap vs double-tap. `Card.tsx` was renamed to `TaskCard.tsx`.
+  Not done yet: links in descriptions aren't clickable (locked decision, no task assigned yet).
 - [ ] **T2.7** `useTapOrDoubleTap.ts`: one tap fires after 250 ms; two taps within 250 ms fire the double-tap action only. Keyboard: Enter = flip, Space = tick.
   *Done when:* tests with fake timers pass.
 - [ ] **T2.8** `useTicks.ts` (local only for now): key `mu-whatsleft:ticks:<threadKey>`, toggle, survives reload.

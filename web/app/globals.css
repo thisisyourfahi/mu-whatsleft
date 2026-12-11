@@ -116,28 +116,84 @@ body {
 }
 
 /* ───────────── Card ─────────────
-   A rectangle. Per card (set inline from its saved look):
-   --col-span, --row-span, --tilt, and --card-bg (from its type). */
+   A rectangle with two faces that flips in place. Per card (set inline
+   from its saved look): --col-span, --row-span, --tilt, and --card-bg
+   (from its type). The grid slot (.card) never moves; .card-inner turns. */
 .card {
   grid-column: span var(--col-span, 1) / span var(--col-span, 1);
   grid-row: span var(--row-span, 3) / span var(--row-span, 3);
   rotate: var(--tilt, 0deg);
   min-width: 0;
-  background: var(--card-bg, var(--type-none));
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-pinned);
-  overflow: hidden;
+  perspective: 900px;
   /* Lets the text below size itself to this card (cqi = 1% of its width,
      cqb = 1% of its height). */
   container-type: size;
 }
 
-.card-front {
+.card-inner {
+  position: relative;
   height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.3, 1);
+  cursor: pointer;
+  /* No double-tap zoom on cards (double-tap will tick, T2.7). */
+  touch-action: manipulation;
+  border-radius: var(--radius-card);
+}
+
+.card[data-flipped="true"] .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   gap: clamp(2px, 2.5cqb, 8px);
   padding: clamp(8px, 7cqi, 18px);
+  background: var(--card-bg, var(--type-none));
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-pinned);
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* The back starts turned away. It scrolls when its text doesn't fit. */
+.card-back {
+  transform: rotateY(180deg);
+  overflow-y: auto;
+  overscroll-behavior: contain; /* scrolling the back doesn't scroll the page */
+}
+
+/* Only the face you can see takes taps and scrolls. */
+.card[data-flipped="true"] .card-front,
+.card:not([data-flipped="true"]) .card-back {
+  pointer-events: none;
+}
+
+.card-back-meta {
+  font-size: clamp(0.7rem, 8cqi, 0.95rem);
+  line-height: 1.2;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+}
+
+.card-back-title {
+  font-weight: 700;
+  font-size: clamp(0.8rem, 8.5cqi, 1.35rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.card-back-desc {
+  font-size: clamp(0.75rem, 7.5cqi, 1rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-line; /* keep the editor's line breaks */
 }
 
 /* Title: grows with the card, never below 12 px. It takes the space left
@@ -184,5 +240,23 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Cards: no 3D turn; the two faces cross-fade instead. */
+  .card[data-flipped="true"] .card-inner {
+    transform: none;
+  }
+  .card-back {
+    transform: none;
+  }
+  .card-face {
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+    transition: opacity 0.2s ease;
+    transition-duration: 0.2s !important; /* beats the 0.01ms rule above */
+  }
+  .card:not([data-flipped="true"]) .card-back,
+  .card[data-flipped="true"] .card-front {
+    opacity: 0;
   }
 }
