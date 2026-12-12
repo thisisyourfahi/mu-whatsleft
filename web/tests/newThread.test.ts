@@ -140,7 +140,7 @@ describe("createThreadAction", () => {
     countDocuments.mockResolvedValue(9);
     await expect(submit()).rejects.toThrow("redirected");
     countDocuments.mockResolvedValue(10);
-    expect((await submit()).message).toMatch(/already have 10 threads/);
+    expect((await submit()).message).toMatch(/already have 10 boards/);
     expect(countDocuments).toHaveBeenCalledWith({ ownerId: "me" });
     expect(insertOne).toHaveBeenCalledTimes(1);
   });

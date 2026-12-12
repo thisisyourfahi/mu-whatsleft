@@ -6,8 +6,8 @@ import { PaperLink } from "./PaperNote";
 import { ReportLink } from "./ReportLink";
 
 /**
- * The small print under a board or archive: signing in, the homepage, and
- * "report". What depends on who's signed in follows on its own, so the board
+ * The small print under a board or archive: signing in, the homepage,
+ * "privacy" and "report". What depends on who's signed in follows on its own, so the board
  * never waits for it.
  */
 export function BoardFooter({ threadKey }: { threadKey: string }) {
@@ -16,8 +16,10 @@ export function BoardFooter({ threadKey }: { threadKey: string }) {
       <Suspense fallback={null}>
         <Account threadKey={threadKey} />
       </Suspense>
-      <div className="rounded-note bg-paper/80 px-3 py-1">
+      <div className="rounded-note bg-paper/80 px-3 py-1 text-center">
         <PaperLink href="/">MU What&rsquo;s Left</PaperLink>
+        {" · "}
+        <PaperLink href="/privacy">privacy</PaperLink>
         <Suspense fallback={null}>
           <Report threadKey={threadKey} />
         </Suspense>

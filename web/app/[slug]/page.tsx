@@ -77,9 +77,9 @@ async function NoThread({ slug }: { slug: string }) {
   const archive = await latestArchiveFor(slug);
   if (archive) {
     return (
-      <PaperNote title="This thread was archived">
+      <PaperNote title="This board was archived">
         <p className="wrap-anywhere">
-          The board that was at <strong>/{slug}</strong> is now read-only.
+          What was at <strong>/{slug}</strong> is now read-only.
         </p>
         <PaperLink href={`/archive/${archive.archiveSlug}`}>See the archived board</PaperLink>
         <PaperLink href={newThreadHref(parseSlug(slug) ?? {})}>Make a new board here</PaperLink>

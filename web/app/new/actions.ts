@@ -27,7 +27,7 @@ export async function createThreadAction(
   form: FormData,
 ): Promise<CreateState> {
   const user = await getCurrentUser();
-  if (!user) return { message: "You're signed out. Sign in to create a thread." };
+  if (!user) return { message: "You're signed out. Sign in to create a board." };
 
   const checked = checkNewThread(readFields((name) => form.get(name)));
   if (!checked.ok) return { errors: checked.errors };
@@ -43,7 +43,7 @@ export async function createThreadAction(
   if (result === "taken") return { taken: checked.slug };
   if (result === "too-many") {
     return {
-      message: `You already have ${MAX_THREADS_PER_PERSON} threads, which is the most one person can have. Archive or delete one first.`,
+      message: `You already have ${MAX_THREADS_PER_PERSON} boards, which is the most one person can have. Archive or delete one first.`,
     };
   }
   redirect(`/${checked.slug}`);

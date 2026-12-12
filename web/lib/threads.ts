@@ -166,7 +166,7 @@ export type ThreadSummary = {
 };
 
 /**
- * The threads a person created or edits, newest first, for "Your threads" on
+ * The threads a person created or edits, newest first, for "Your boards" on
  * the homepage. Only ever call this for the signed-in person themselves.
  */
 export async function getThreadsOf(person: {

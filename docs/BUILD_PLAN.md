@@ -153,6 +153,7 @@ limits {             // deleted automatically at expiresAt
 | `/[slug]` | Board (+ edit mode for editors) · not-found / archived notice |
 | `/archive/[archiveSlug]` | Read-only archived board |
 | `/admin` | Admin only: reports + thread actions (404 for everyone else) |
+| `/privacy` | What's saved about people, and the contact address |
 | `/api/auth/[...all]` | Better Auth handler |
 | `/api/threads/[slug]/version` | Tiny JSON `{ version }` for polling (`no-store`) |
 
@@ -322,7 +323,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [x] **T6.1** Footer "report" link → small dialog (reason ≤300) → `reportThread` action. Max 3 reports/hour per reporter, deduplicated per thread. Also add the homepage's "See something wrong?" card.
   **Decided (2026-12-12):** no sign-in needed; archives can be reported too; a signed-in person's report is saved with their account (the panel says that admins will see their name and email); a signed-out person is only counted, by a scrambled IP address that's deleted within about an hour and never saved with the report.
   Built: `components/BoardFooter.tsx` (shared by boards and archives), `components/ReportLink.tsx` (link and panel), `reportThreadAction` in `app/[slug]/actions.ts`, `lib/report-thread.ts` (limits and saving), `lib/report-fields.ts`, tests in `tests/report.test.ts`. "An hour" is a clock hour, like the edit limit. People on one network (e.g. the campus Wi-Fi) share the limit while signed out. Admins don't see the link. **For T6.3:** `path` is where the board was when reported; find it by `threadId`, which archiving keeps. `reporterId` is null for signed-out people.
-- [ ] **T6.2** `lib/email.ts`: email every `ADMIN_EMAILS` address via Resend with the thread link, reason and time. If email fails, the report is still saved.
+- [ ] **T6.2** (after going live: checkpoint 4) `lib/email.ts`: email every `ADMIN_EMAILS` address via Resend with the thread link, reason and time. If email fails, the report is still saved.
 - [x] **T6.3** `/admin` (admin only, else "Page not found"): open reports → Dismiss / Delete / Take over / open the board. Works on archives too, except taking over. Done before T6.2.
   **Decided (2026-12-12):** taking over removes the old creator and all editors, and keeps the tasks; an admin can open any board or archive by its address, reported or not; a report is deleted 90 days after it's dealt with.
   Built: `app/admin/` (page and actions), `components/AdminBoards.tsx`, `components/OpenBoardForm.tsx`, `components/DeleteForm.tsx` (typed confirmation, shared with the board settings), `lib/admin.ts`, `addressIn` in `lib/slug.ts`, tests in `tests/admin.test.ts`. Everything in `lib/admin.ts` takes an `Admin`, which only `getAdmin` hands out, and each action checks again. Reports are grouped by board, the newest 200 at most, with the sender's name and email if they were signed in. Dismissing closes only the reports the admin saw; deleting or taking over closes all open ones for that board. Reports on a board its creator deleted stay until dismissed. Nothing on the site links to `/admin`. The index on `reports.expiresAt` needs `npm run db:setup` on any new database.
@@ -341,11 +342,23 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [x] **T7.4** Security headers (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`). Review that no editor emails leak to non-editors in page props.
   **Decided (2026-12-13):** scripts may only come from our own site, but the small ones Next.js writes into each page are allowed (`'unsafe-inline'`), because the strictest rule would mean building every page from scratch for every visit. Only the homepage may appear in search engines; boards stay public to anyone with the address.
   Built: `lib/security-headers.ts`, used by `next.config.ts` for every address; also no "X-Powered-By", no framing by other sites, and other sites don't learn which board someone came from. `robots` is off in `app/layout.tsx` and on in `app/page.tsx`. Checked on a production build: scripts, requests and pictures from elsewhere are blocked, our pages break no rule, and Google sign-in still opens (dev server). With a throwaway board and archive opened signed out, as a stranger, an editor and the creator, no page held anyone's email, or anyone else's name or account ID; only editors got the past tasks.
-- 🛑 **Checkpoint 4**: full review before going live.
+- 🛑 **Checkpoint 4** (held 2026-12-13): full review before going live. Walked through a production build as a creator, an editor (at phone width) and an admin: creating a board, adding tasks, inviting an editor, live updates, ticking, reporting, archiving and `/admin` all worked. Nothing secret in the repository or its history, no known vulnerabilities in the packages.
+
+  **Decided at checkpoint 4:**
+  | Topic | Decision |
+  |---|---|
+  | Wording | "Board" everywhere people can see it; "thread" only in the code |
+  | Privacy page | `/privacy`, linked from the homepage (Google requires it before everyone can sign in) and from every board. Contact: the user's own email |
+  | Report emails (T6.2) | After going live. Until then, check `/admin` by hand |
+  | Test database | Keep one database for both the live site and testing |
+  | Sign-in limit | Left as it is: at most 3 sign-ins per 10 s from one network (Better Auth's default), so a class on the same Wi-Fi may see "Sign-in couldn't start" and has to try again |
+  | Unused sign-in addresses | Left as they are: a signed-in person can change their own name, or save a picture link, with a hand-made request to `/api/auth/update-user` |
+
+- [x] **T7.5** Checkpoint 4 changes: the wording, and `app/privacy/page.tsx`. It describes what's saved about people, so whatever changes that has to change the page and its date too.
 
 ### Phase 8: Deploy
 - [ ] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL. (`/cse-60-a-3.3` already has a real owner: T5.3.)
-- [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); check the App name under Google Auth Platform → Branding says MU What's Left (it said "pawsome" on 2026-12-12); publish the consent screen (until then only listed test users can sign in).
+- [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); check the App name under Google Auth Platform → Branding says MU What's Left (it said "pawsome" on 2026-12-12); add the homepage and `/privacy` links under Branding; publish the consent screen (until then only listed test users can sign in).
 - [ ] **T8.3** Attach `mu-whatsleft.com` (when bought); verify the Resend domain sender.
 
 ---

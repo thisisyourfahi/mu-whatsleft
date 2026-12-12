@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ThreadSummary } from "@/lib/threads";
 
-/** "Your threads" on the homepage. Shows nothing at all when there are none. */
+/** "Your boards" on the homepage. Shows nothing at all when there are none. */
 export function YourThreads({
   active,
   archived,
@@ -12,7 +12,7 @@ export function YourThreads({
   if (active.length + archived.length === 0) return null;
   return (
     <section className="mt-10 w-full max-w-md rotate-1 rounded-note bg-paper px-6 py-6 shadow-pinned">
-      <h2 className="text-xl font-bold">Your threads</h2>
+      <h2 className="text-xl font-bold">Your boards</h2>
       <List threads={active} />
       {archived.length > 0 && (
         <>

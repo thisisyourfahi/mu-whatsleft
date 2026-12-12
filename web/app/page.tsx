@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Account } from "@/components/Account";
 import { HomeCards, SignInCard } from "@/components/HomeCards";
+import { PaperLink } from "@/components/PaperNote";
 import { YourThreads } from "@/components/YourThreads";
 import { getCurrentUser } from "@/lib/auth";
 import { getThreadsOf } from "@/lib/threads";
@@ -30,10 +31,14 @@ export default function Home() {
         }
       />
 
-      <footer className="mt-auto pt-16 text-sm">
+      <footer className="mt-auto flex flex-col items-center gap-3 pt-16 text-sm">
         <Suspense fallback={null}>
           <Account />
         </Suspense>
+        {/* Google asks for this link on the homepage. */}
+        <p className="rounded-note bg-paper/80 px-3 py-1">
+          <PaperLink href="/privacy">privacy</PaperLink>
+        </p>
       </footer>
     </main>
   );

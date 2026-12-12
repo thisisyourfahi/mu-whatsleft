@@ -2,7 +2,7 @@ import { checkTitle } from "./settings-fields";
 import { buildSlug, type SlugParts } from "./slug";
 
 /**
- * The "Create a thread" form: its fields and what makes them valid. Used in
+ * The "Create a board" form: its fields and what makes them valid. Used in
  * the browser for quick feedback and on the server, where it counts.
  */
 

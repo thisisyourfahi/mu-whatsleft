@@ -6,12 +6,12 @@ import { getCurrentUser } from "@/lib/auth";
 import { FAILED_PARAM } from "@/lib/auth-client";
 import { readFields } from "@/lib/new-thread";
 
-export const metadata: Metadata = { title: "Create a thread · MU What's Left" };
+export const metadata: Metadata = { title: "Create a board · MU What's Left" };
 
 export default function NewThreadPage({ searchParams }: PageProps<"/new">) {
   return (
     <main className="flex flex-1 flex-col items-center px-4 py-12 sm:px-6 sm:py-20">
-      <PaperNote title="Create a thread">
+      <PaperNote title="Create a board">
         <p>One board per batch and semester.</p>
         <div className="w-full">
           <Suspense fallback={<p className="text-center">Loading…</p>}>
