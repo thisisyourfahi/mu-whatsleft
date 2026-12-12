@@ -1,6 +1,6 @@
 # MU What's Left: progress
 
-As of 12 Dec 2026, after T5.2. Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+As of 12 Dec 2026, after T5.3. Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 One public board per batch and semester (`/cse-60-a-3.3`) showing every pending task as a card on a cork board, in deadline order, with live countdowns. Not a to-do app.
 
@@ -24,13 +24,14 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
   - Checkpoint 3 (edit mode; decisions below)
 - **Phase 5 so far:**
   - T5.1 permissions: `roleFor` and `can`
-  - T5.2 adding, changing, shuffling and deleting tasks (server side; no buttons yet)
+  - T5.2 adding, changing, shuffling and deleting tasks (server side)
+  - T5.3 edit mode on the board: add, change, shuffle, delete, past tasks
 
-389 tests, typecheck, lint and build pass.
+397 tests, typecheck, lint and build pass.
 
-## Current task: T5.3 edit mode on the board (proposed, waiting for a yes)
+## Current task: T5.4 settings (proposed, waiting for a yes)
 
-The visible part: "Edit board" under the "N left" note (editors only), the dashed "Add a task" card, the task form as one panel, past tasks in edit mode. Decisions are under "Edit mode" below. The form must ask before saving a deadline that has passed, and send only changed fields.
+A "settings" link in the edit bar opens a panel like the task form: change the title, add and remove editors by Google email, delete the board (creator only, typed confirmation; also deletes everyone's ticks for it). Archiving's button comes with T5.5.
 
 ## Key decisions
 
@@ -59,7 +60,8 @@ web/
   app/           page (home), new/ (page + actions), [slug]/ (page + actions), demo/, not-found
                  api/auth/[...all], api/threads/[slug]/version, api/ticks/[threadKey]
   components/    Board, TaskCard, Countdown, LiveUpdates, AccountLink, BatchFields,
-                 CreateThreadForm, FindBoard, YourThreads, PaperNote, use*.ts hooks
+                 CreateThreadForm, FindBoard, YourThreads, PaperNote,
+                 EditMode, TaskForm, use*.ts hooks
   lib/           pure rules:  slug, new-thread, board, look, time, task, task-fields, ticks, tick-sync, poller, backup
                  server only: db, env, auth, threads (loading), create-thread, save-ticks, permissions,
                               edit-tasks, limits
@@ -91,14 +93,13 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 - Windows PowerShell 5.1: commit with `git commit -F <file>`; `Invoke-WebRequest` drops Cookie headers.
 
 **Our board**
-- `/cse-60-a-3.3` holds the batch's real tasks, owned by the seed script. **Times are guesses** (CTs 10:00 AM, rest 11:59 PM; web project's date too), so it's not ready to share.
-- New threads can't get tasks until T5.3.
+- `/cse-60-a-3.3` holds the batch's real tasks and belongs to the user's account, so edit it on the site; `db:seed` refuses to touch it. **Times are guesses** (CTs 10:00 AM, rest 11:59 PM; web project's date too), so it's not ready to share.
 
 ## Next steps
 
-1. **Phase 5**, starting with T5.3: editing tasks on the board, thread settings, archiving. Hand `/cse-60-a-3.3` to the user's account.
+1. **Phase 5**, starting with T5.4: thread settings, archiving.
 2. **Phase 6:** reports and `/admin`. Needs a Resend key and `ADMIN_EMAILS`.
 3. **Phase 7:** link previews, empty and error pages, clickable links, accessibility, security headers. 🛑 Checkpoint 4.
 4. **Phase 8:** GitHub, Vercel, domain. In Google Cloud: app name "MU What's Left" (it showed "pawsome"), production redirect address, publish the app.
 
-**Waiting on the user:** real task times, CT syllabus, codes for AI Lab and Web; trying double-tap and swiping a card's back on a real phone.
+**Waiting on the user:** real task times, CT syllabus, codes for AI Lab and Web; trying double-tap, swiping a card's back, and the task form with the keyboard open on a real phone.

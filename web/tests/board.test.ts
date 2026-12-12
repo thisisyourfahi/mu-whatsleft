@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countLeft, visibleTasks } from "@/lib/board";
+import { countLeft, pastTasks, visibleTasks } from "@/lib/board";
 import { seededRandom } from "@/lib/random";
 
 const now = new Date("2026-12-21T04:00:00Z");
@@ -41,6 +41,29 @@ describe("visibleTasks", () => {
     const copy = [...tasks];
     visibleTasks(tasks, now);
     expect(tasks).toEqual(copy);
+  });
+});
+
+describe("pastTasks", () => {
+  const older = { id: "older", dueAt: at(-300) };
+
+  it("lists what the board hides, latest first", () => {
+    expect(pastTasks(tasks, [older], now).map((t) => t.id)).toEqual(["expired", "older"]);
+  });
+
+  it("shares every task with the board: none missing, none twice", () => {
+    const shown = visibleTasks(tasks, now).map((t) => t.id);
+    const hidden = pastTasks(tasks, [older], now).map((t) => t.id);
+    expect([...shown, ...hidden].sort()).toEqual([...tasks.map((t) => t.id), "older"].sort());
+  });
+
+  it("trusts the board when a task was just given a new date", () => {
+    const postponed = { id: "older", dueAt: at(50) };
+    expect(pastTasks([postponed], [older], now)).toEqual([]);
+  });
+
+  it("lists nothing before there's a clock (server)", () => {
+    expect(pastTasks(tasks, [older], null)).toEqual([]);
   });
 });
 

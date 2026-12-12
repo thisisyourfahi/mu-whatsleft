@@ -1,10 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { countLeft, visibleTasks } from "@/lib/board";
+import { useState, type ReactNode } from "react";
+import { countLeft, pastTasks, visibleTasks } from "@/lib/board";
 import type { Task } from "@/lib/task";
 import { isPastDue } from "@/lib/time";
+import { AddTaskCard, EditBar, PastTasks, useWhenReady } from "./EditMode";
 import { TaskCard } from "./TaskCard";
+import { TaskForm } from "./TaskForm";
 import { useNow } from "./useNow";
 import { useTicks } from "./useTicks";
 
@@ -18,6 +20,11 @@ type Props = {
   emptyNote?: string;
   /** Small print under the cards: the sign-in link (and "report" from T6.1). */
   footer?: ReactNode;
+  /**
+   * For people who may edit this board: the tasks it no longer shows. Null for
+   * everyone else. A promise, so the board never waits for the sign-in check.
+   */
+  past?: Promise<Task[] | null>;
 };
 
 /**
@@ -30,8 +37,10 @@ type Props = {
  *   browser's copy of the ticks, which the server can't see, so the count
  *   starts at the full number and drops to the real one right after the page
  *   loads.
+ * - Editors get "Edit board". While editing, a tap on a card opens the form;
+ *   flipping and ticking are off.
  */
-export function Board({ threadKey, title, tasks, emptyNote, footer }: Props) {
+export function Board({ threadKey, title, tasks, emptyNote, footer, past }: Props) {
   const now = useNow();
   const shown = visibleTasks(tasks, now);
   const { ticked, toggle } = useTicks(
@@ -39,6 +48,13 @@ export function Board({ threadKey, title, tasks, emptyNote, footer }: Props) {
     shown.map((t) => t.id),
   );
   const left = countLeft(shown, ticked);
+
+  const hidden = useWhenReady(past);
+  const [wantsToEdit, setWantsToEdit] = useState(false);
+  const editing = wantsToEdit && hidden !== null;
+  /** What the form is for: a task, a new one, or nothing (closed). */
+  const [form, setForm] = useState<{ task: Task | null } | null>(null);
+  const courses = [...new Set([...tasks, ...(hidden ?? [])].flatMap((t) => t.course ?? []))].sort();
 
   return (
     <div className="flex w-full flex-1 flex-col items-center">
@@ -52,9 +68,11 @@ export function Board({ threadKey, title, tasks, emptyNote, footer }: Props) {
         >
           {left} left
         </p>
+        {hidden && <EditBar editing={editing} onChange={setWantsToEdit} />}
       </header>
 
       <ol className="card-grid mt-10 w-full max-w-[1400px]">
+        {editing && <AddTaskCard onAdd={() => setForm({ task: null })} />}
         {shown.map((task) => (
           <TaskCard
             key={task.id}
@@ -62,15 +80,20 @@ export function Board({ threadKey, title, tasks, emptyNote, footer }: Props) {
             ticked={ticked.has(task.id)}
             onToggleTick={() => toggle(task.id)}
             pastDue={now !== null && isPastDue(task.dueAt, now)}
+            onEdit={editing ? () => setForm({ task }) : undefined}
           />
         ))}
       </ol>
 
-      {shown.length === 0 && emptyNote && (
+      {shown.length === 0 && emptyNote && !editing && (
         <p className="rounded-note bg-paper px-6 py-4 text-lg shadow-pinned">{emptyNote}</p>
       )}
 
-      {footer &&<footer className="mt-auto pt-16 text-sm">{footer}</footer>}
+      {editing && <PastTasks tasks={pastTasks(tasks, hidden, now)} onEdit={(task) => setForm({ task })} />}
+
+      {form && <TaskForm threadKey={threadKey} task={form.task} courses={courses} onClose={() => setForm(null)} />}
+
+      {footer && <footer className="mt-auto pt-16 text-sm">{footer}</footer>}
     </div>
   );
 }

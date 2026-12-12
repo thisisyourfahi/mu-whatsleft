@@ -15,6 +15,23 @@ export function visibleTasks<T extends BoardTask>(tasks: readonly T[], now: Date
 }
 
 /**
+ * The tasks the board no longer shows, latest first, for edit mode. `tasks` is
+ * the board's own list, in which some may have run out since the page loaded;
+ * `past` came from the server separately and may be a moment older.
+ */
+export function pastTasks<T extends BoardTask>(
+  tasks: readonly T[],
+  past: readonly T[],
+  now: Date | null,
+): T[] {
+  if (now === null) return [];
+  const onBoard = new Set(tasks.map((t) => t.id));
+  return [...tasks, ...past.filter((t) => !onBoard.has(t.id))]
+    .filter((t) => isExpired(t.dueAt, now))
+    .sort((a, b) => b.dueAt.getTime() - a.dueAt.getTime() || a.id.localeCompare(b.id));
+}
+
+/**
  * "N left": shown tasks this visitor hasn't ticked. Tasks past their deadline
  * ("Time's up") still count until ticked or hidden 24 h later.
  */

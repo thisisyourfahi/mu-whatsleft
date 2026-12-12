@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getArchive,
+  getPastTasks,
   getThreadBySlug,
   getThreadsOf,
   getThreadVersion,
@@ -116,6 +117,29 @@ describe("getThreadBySlug", () => {
   it("returns null when there's no such thread", async () => {
     findOne.mockResolvedValue(null);
     expect(await getThreadBySlug("nope")).toBeNull();
+  });
+});
+
+describe("getPastTasks", () => {
+  const key = _id.toHexString();
+  const person = (id: string, email: string, emailVerified = true) => ({ id, name: "x", email, emailVerified });
+
+  it("gives the creator and editors the tasks the board hides, and nothing private", async () => {
+    findOne.mockResolvedValue(threadDoc);
+    for (const who of [person("owner-secret-id", "a@b.c"), person("any", "private@example.com")]) {
+      const past = await getPastTasks(key, who);
+      expect(past?.map((t) => t.id)).toEqual(["gone"]);
+      expect(JSON.stringify(past)).not.toMatch(/secret|private|createdBy/);
+    }
+  });
+
+  it("is null for everyone else, and for a thread that isn't there", async () => {
+    findOne.mockResolvedValue(threadDoc);
+    expect(await getPastTasks(key, person("stranger", "s@example.com"))).toBeNull();
+    expect(await getPastTasks(key, person("any", "private@example.com", false))).toBeNull();
+    findOne.mockResolvedValue(null);
+    expect(await getPastTasks(key, person("owner-secret-id", "a@b.c"))).toBeNull();
+    expect(await getPastTasks("demo", person("owner-secret-id", "a@b.c"))).toBeNull();
   });
 });
 

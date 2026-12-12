@@ -1,5 +1,5 @@
 import { TASK_TYPES, type Task, type TaskType } from "./task";
-import { dhakaToUtc } from "./time";
+import { dhakaToUtc, utcToDhaka } from "./time";
 
 /**
  * The task form: its fields and what makes them valid. Used in the browser
@@ -23,7 +23,7 @@ export type TaskFields = {
 };
 export type TaskErrors = Partial<Record<keyof TaskFields, string>>;
 
-const EMPTY: TaskFields = { title: "", date: "", time: "", course: "", type: "", description: "" };
+export const EMPTY: TaskFields = { title: "", date: "", time: "", course: "", type: "", description: "" };
 const FIELD_NAMES = Object.keys(EMPTY) as (keyof TaskFields)[];
 
 /** Ready to save. Only what's there changes; null empties an optional field. */
@@ -37,6 +37,24 @@ export type TaskChanges = {
 export type NewTask = Pick<Task, "title" | "dueAt" | "course" | "type" | "description">;
 
 type Checked<T> = { ok: true; values: T } | { ok: false; errors: TaskErrors };
+
+/** A saved task as the form shows it. */
+export const fieldsOf = ({ title, dueAt, course, type, description }: Task): TaskFields => ({
+  title,
+  ...utcToDhaka(dueAt),
+  course: course ?? "",
+  type: type ?? "",
+  description: description ?? "",
+});
+
+/** Only what the editor changed. The date and time go together (see below). */
+export function changedFields(before: TaskFields, after: TaskFields): Partial<TaskFields> {
+  const changed = Object.fromEntries(
+    FIELD_NAMES.filter((name) => after[name] !== before[name]).map((name) => [name, after[name]]),
+  );
+  if ("date" in changed || "time" in changed) return { ...changed, date: after.date, time: after.time };
+  return changed;
+}
 
 /** The known fields out of whatever was sent. Anything that isn't text becomes "". */
 function readFields(sent: unknown): Partial<TaskFields> {

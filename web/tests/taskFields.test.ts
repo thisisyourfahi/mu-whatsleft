@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkNewTask, checkTaskChanges } from "@/lib/task-fields";
+import { changedFields, checkNewTask, checkTaskChanges, fieldsOf } from "@/lib/task-fields";
 
 const NOW = new Date("2026-12-12T06:00:00Z");
 const GOOD = {
@@ -77,6 +77,26 @@ describe("a new task", () => {
     expect(errorsFor({ date: "2026-12-01" })).toEqual({});
     expect(errorsFor({ date: "2027-12-01" })).toEqual({});
     expect(errorsFor({ date: "2062-12-15" }).date).toMatch(/year/);
+  });
+});
+
+describe("what the form sends for a change", () => {
+  const before = fieldsOf({
+    id: "t1",
+    title: "CT 2",
+    dueAt: new Date("2026-12-15T04:00:00Z"),
+    type: "ct",
+    look: { colSpan: 1, rowSpan: 3, tilt: 1 },
+  });
+
+  it("starts from the saved task, in Bangladesh time", () => {
+    expect(before).toEqual({ ...GOOD, course: "", description: "" });
+  });
+
+  it("is only what changed, with the date and time together", () => {
+    expect(changedFields(before, before)).toEqual({});
+    expect(changedFields(before, { ...before, type: "", course: "CSE 1" })).toEqual({ type: "", course: "CSE 1" });
+    expect(changedFields(before, { ...before, time: "11:00" })).toEqual({ date: "2026-12-15", time: "11:00" });
   });
 });
 

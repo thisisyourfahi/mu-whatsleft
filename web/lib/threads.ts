@@ -1,12 +1,13 @@
 import "server-only";
 import { ObjectId } from "mongodb";
 import { io } from "next/cache";
+import type { CurrentUser } from "./auth";
 import { visibleTasks } from "./board";
 import { getDb } from "./db";
-import { verifiedEmail } from "./permissions";
+import { can, roleFor, verifiedEmail } from "./permissions";
 import { threadTitle } from "./slug";
 import type { Task } from "./task";
-import { isPastDue } from "./time";
+import { isExpired, isPastDue } from "./time";
 
 /*
  * Loading threads for visitors.
@@ -105,6 +106,19 @@ export async function getThreadBySlug(slug: string): Promise<PublicThread | null
     isNew: doc.tasks.length === 0,
     tasks: visibleTasks(doc.tasks, new Date()).map(toPublicTask),
   };
+}
+
+/**
+ * The tasks a board no longer shows, for its editors, or null if this person
+ * may not edit it. So this also answers whether to offer editing at all.
+ */
+export async function getPastTasks(threadKey: string, person: CurrentUser): Promise<Task[] | null> {
+  await io();
+  const _id = toThreadId(threadKey);
+  const doc = _id && (await getDb().collection<ThreadDoc>("threads").findOne({ _id }));
+  if (!doc || !can(roleFor(doc, person), "editTasks")) return null;
+  const now = new Date();
+  return doc.tasks.filter((t) => isExpired(t.dueAt, now)).map(toPublicTask);
 }
 
 /**

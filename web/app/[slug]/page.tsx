@@ -5,9 +5,10 @@ import { Account } from "@/components/Account";
 import { Board } from "@/components/Board";
 import { LiveUpdates } from "@/components/LiveUpdates";
 import { PaperButton, PaperLink, PaperNote } from "@/components/PaperNote";
+import { getCurrentUser } from "@/lib/auth";
 import { newThreadHref } from "@/lib/new-thread";
 import { isValidSlug, parseSlug, threadTitle } from "@/lib/slug";
-import { getThreadBySlug, latestArchiveFor } from "@/lib/threads";
+import { getPastTasks, getThreadBySlug, latestArchiveFor } from "@/lib/threads";
 
 // The tab title and the page both need the thread; this asks the database once.
 const loadThread = cache(getThreadBySlug);
@@ -51,6 +52,7 @@ async function Thread({ slug: typed }: { slug: string }) {
         threadKey={thread.key}
         title={threadTitle(thread)}
         tasks={thread.tasks}
+        past={pastTasksForEditor(thread.key)}
         emptyNote={thread.isNew ? "No tasks yet." : undefined}
         footer={
           <div className="flex flex-col items-center gap-3">
@@ -67,6 +69,17 @@ async function Thread({ slug: typed }: { slug: string }) {
       <LiveUpdates slug={slug} threadKey={thread.key} version={thread.version} />
     </>
   );
+}
+
+/** Null when the person asking may not edit this board. */
+async function pastTasksForEditor(threadKey: string) {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return getPastTasks(threadKey, user).catch((error: unknown) => {
+    // Everyone can still use the board, so this must not take it down.
+    console.error("Couldn't check who may edit:", error);
+    return null;
+  });
 }
 
 /** Nothing at this address now: it was archived, or nobody has made it yet. */

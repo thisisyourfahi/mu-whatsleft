@@ -18,6 +18,8 @@ type Props = {
   onToggleTick: () => void;
   /** Deadline reached: the card turns grey (the board has the clock). */
   pastDue: boolean;
+  /** While editing: a tap opens the form, and the card doesn't flip or tick. */
+  onEdit?: () => void;
 };
 
 /**
@@ -30,10 +32,12 @@ type Props = {
  * - Keyboard: Enter flips, Space ticks.
  * - Past its deadline: plain grey on both sides, with a "Time's up" stamp
  *   where the countdown was.
+ * - With `onEdit`: tap, Enter or Space open the form instead, and a pencil
+ *   shows it. Ticks are hidden meanwhile, so every card is easy to read.
  *
  * Must be placed inside a `.card-grid` list.
  */
-export function TaskCard({ task, ticked, onToggleTick, pastDue }: Props) {
+export function TaskCard({ task, ticked, onToggleTick, pastDue, onEdit }: Props) {
   const titleRef = useLineClamp<HTMLHeadingElement>();
   const backRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -72,7 +76,10 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue }: Props) {
   const onTap = useTapOrDoubleTap(flip, tick);
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Enter") {
+    if (onEdit && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      onEdit();
+    } else if (e.key === "Enter") {
       e.preventDefault();
       flip();
     } else if (e.key === " ") {
@@ -80,6 +87,9 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue }: Props) {
       tick();
     }
   };
+
+  const isFlipped = flipped && !onEdit;
+  const isTicked = ticked && !onEdit;
 
   const { colSpan, rowSpan, tilt } = task.look;
   const style = {
@@ -104,8 +114,9 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue }: Props) {
       className="card"
       style={style}
       data-type={task.type ?? "none"}
-      data-flipped={flipped}
-      data-ticked={ticked}
+      data-flipped={isFlipped}
+      data-ticked={isTicked}
+      data-editing={onEdit !== undefined}
       data-past-due={pastDue}
     >
       <div
@@ -114,11 +125,13 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue }: Props) {
         tabIndex={0}
         // A toggle button: "pressed" = ticked as done. (The full spoken
         // label comes in T7.3.)
-        aria-pressed={ticked}
-        onClick={onTap}
+        aria-pressed={onEdit ? undefined : ticked}
+        aria-label={onEdit && `Edit ${task.title}`}
+        onClick={onEdit ?? onTap}
         onKeyDown={onKeyDown}
       >
-        <div className="card-face card-front" aria-hidden={flipped}>
+        <div className="card-face card-front" aria-hidden={isFlipped}>
+          {onEdit && <Pencil />}
           <h2 ref={titleRef} className="card-title">
             {task.title}
           </h2>
@@ -129,7 +142,7 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue }: Props) {
         <div
           ref={backRef}
           className="card-face card-back"
-          aria-hidden={!flipped}
+          aria-hidden={!isFlipped}
           onScroll={() => {
             if (flipped) startTimer();
           }}
@@ -141,5 +154,13 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue }: Props) {
         </div>
       </div>
     </li>
+  );
+}
+
+function Pencil() {
+  return (
+    <svg className="card-pencil" viewBox="0 0 24 24" aria-hidden>
+      <path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z M14 6.5 17.5 10" />
+    </svg>
   );
 }
