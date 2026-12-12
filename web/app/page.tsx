@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Account } from "@/components/Account";
 import { HomeCards, SignInCard } from "@/components/HomeCards";
 import { YourThreads } from "@/components/YourThreads";
 import { getCurrentUser } from "@/lib/auth";
 import { getThreadsOf } from "@/lib/threads";
+
+// The one page for search engines to find: see app/layout.tsx.
+export const metadata: Metadata = { robots: { index: true } };
 
 // Ready-made, so it shows at once, except for the parts that depend on who is
 // signed in. Those follow on their own.

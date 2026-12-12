@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
   // With capitals the page only redirects: keep the site's own title meanwhile.
   if (slug !== slug.toLowerCase()) return {};
   const thread = isValidSlug(slug) ? await loadThread(slug) : null;
-  if (!thread) return { title: "Not found · MU What's Left", robots: { index: false } };
+  if (!thread) return { title: "Not found · MU What's Left" };
   const title = threadTitle(thread);
   return {
     title: `${title} · MU What's Left`,

@@ -11,7 +11,7 @@ type Props = Pick<PageProps<"/admin">, "searchParams">;
 /** Everyone else sees the same as for a page that doesn't exist. */
 export async function generateMetadata(): Promise<Metadata> {
   const title = (await getAdmin()) ? "Reports" : "Page not found";
-  return { title: `${title} · MU What's Left`, robots: { index: false } };
+  return { title: `${title} · MU What's Left` };
 }
 
 export default function AdminPage({ searchParams }: Props) {

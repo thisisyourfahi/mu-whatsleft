@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/archive/[archiveS
   const { archiveSlug } = await params;
   if (archiveSlug !== archiveSlug.toLowerCase()) return {};
   const archive = await loadArchive(archiveSlug);
-  if (!archive) return { title: "Not found · MU What's Left", robots: { index: false } };
+  if (!archive) return { title: "Not found · MU What's Left" };
   const title = threadTitle({ title: archive.title, slug: archive.originalSlug });
   return {
     title: `${title} (archived) · MU What's Left`,

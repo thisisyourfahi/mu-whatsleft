@@ -1,6 +1,6 @@
 # MU What's Left: progress
 
-As of 13 Dec 2026, after T7.3 (accessibility; T6.2 was skipped for now). Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+As of 13 Dec 2026, after T7.4 (security headers; T6.2 was skipped for now). Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 One public board per batch and semester (`/cse-60-a-3.3`) showing every pending task as a card on a cork board, in deadline order, with live countdowns. Not a to-do app.
 
@@ -36,15 +36,16 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
   - T7.1 link previews: a board's name on cork, one shared picture for every other page
   - T7.2 "Nothing left. Go sleep.", error page, "MU" icon, clickable links in descriptions
   - T7.3 accessibility: spoken card labels, "Mark as done" button, cards stay open for keyboards, clearer outline
+  - T7.4 security headers, only the homepage in search engines, checked that no private data reaches pages
 
-576 tests, typecheck, lint and build pass.
+579 tests, typecheck, lint and build pass.
 
 ## Pick up here
 
-1. Everything up to T5.5 is pushed to GitHub (`origin`, a public repository). The homepage redesign, T6.1, T6.3 and T7.1 to T7.3 are committed, not pushed. The timer on the homepage's "Tap a card once to flip it" card stays (decided 2026-12-12). Commit and push only when the user asks.
+1. Everything up to T5.5 is pushed to GitHub (`origin`, a public repository). The homepage redesign, T6.1, T6.3 and Phase 7 are committed, not pushed. The timer on the homepage's "Tap a card once to flip it" card stays (decided 2026-12-12). Commit and push only when the user asks.
 2. T6.1 is done. The report panel's signed-in wording hasn't been seen with a real account.
 3. T6.3 is done, tested with a throwaway admin but not yet with the user's account. `/admin` works only once the user puts their Google email in `ADMIN_EMAILS` (in `web/.env.local`, then restart the dev server). It isn't set yet, so nobody is an admin.
-4. T7.3 is done. **Next is T7.4** (security headers, checking that no private data reaches pages): lay out its open choices, then wait for a yes. After that comes checkpoint 4.
+4. Phase 7 is done. 🛑 **Checkpoint 4** is under way: the full review with the user before going live.
 5. **T6.2** (emailing reports) is postponed; do it before launch. It needs a Resend key and `ADMIN_EMAILS`. Suggested, not decided: leave the reporter's name out of the email, and send one email per report. Until then, admins have to look at `/admin`.
 
 ## Key decisions
@@ -71,6 +72,8 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 | Link previews | The board's name, "See what's left" and the site's name. Nothing that changes, since chats keep old pictures. Archives and all other pages share one picture |
 | Nothing left | "Nothing left. Go sleep." replaces "0 left" when every task is over, or this visitor has ticked everything |
 | Links in descriptions | Open in a new tab, shortened, always with the whole name of the site they go to |
+| Search engines | Only the homepage. Boards and archives ask to be left out, but stay public |
+| Scripts | Only from our own site: `lib/security-headers.ts`. Using anything from another site (a font, a picture, analytics) means allowing it there first |
 | Live updates | Check a version number every 5 s; once a minute when idle; paused when hidden |
 
 ## File structure
@@ -93,6 +96,7 @@ web/
   lib/           pure rules:  slug, new-thread, board, look, time, task, task-label, task-fields, settings-fields, report-fields, ticks, tick-sync, poller, preview, links, backup
                  server only: db, env, auth, threads (loading), create-thread, save-ticks, permissions,
                               edit-tasks, thread-settings, report-thread, admin, limits, preview-image
+                 config:      security-headers (for next.config.ts)
                  sign-in:     auth-options (rules), auth-client (browser requests)
   scripts/       db-setup, db-seed, db-backup, db-restore (share with-db)
   tests/         Vitest, one file per area
@@ -129,7 +133,7 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 
 ## Next steps
 
-1. **Phase 7**, the rest: security headers. 🛑 Checkpoint 4.
+1. 🛑 **Checkpoint 4**: full review before going live.
 2. **T6.2**, report emails (postponed from Phase 6).
 3. **Phase 8:** Vercel, domain. In Google Cloud: app name "MU What's Left" (it showed "pawsome"), production redirect address, publish the app. Set `BETTER_AUTH_URL` to the real address *before* building, or link previews point at localhost. Paste a link in Messenger and WhatsApp to check the preview.
 

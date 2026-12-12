@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   title: "MU What's Left",
   description:
     "Everything your batch still has due, on one pinboard, with live countdowns.",
+  // Boards are for people who have the link, so search engines are asked to
+  // leave them out. Only the homepage says otherwise.
+  robots: { index: false },
 };
 
 export const viewport: Viewport = {
