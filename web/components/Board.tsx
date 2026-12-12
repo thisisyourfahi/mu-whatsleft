@@ -26,9 +26,10 @@ type Props = {
  *
  * - Tasks disappear by themselves 24 h after their deadline, even while the
  *   page stays open.
- * - "N left" counts tasks this visitor hasn't ticked. Ticks live in this
- *   browser, which the server can't see, so the count starts at the full
- *   number and drops to the real one right after the page loads.
+ * - "N left" counts tasks this visitor hasn't ticked. The board shows this
+ *   browser's copy of the ticks, which the server can't see, so the count
+ *   starts at the full number and drops to the real one right after the page
+ *   loads.
  */
 export function Board({ threadKey, title, tasks, emptyNote, footer }: Props) {
   const now = useNow();

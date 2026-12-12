@@ -1,6 +1,6 @@
 # MU What's Left: progress
 
-As of 12 Dec 2026, commit `639549f`. Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+As of 12 Dec 2026, after T4.5. Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 One public board per batch and semester (`/cse-60-a-3.3`) showing every pending task as a card on a cork board, in deadline order, with live countdowns. Not a to-do app.
 
@@ -20,22 +20,13 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
   - T4.2 address rules (done in T3.6)
   - T4.3 `/new`, creating threads
   - T4.4 homepage: find your board (four fields, remembered on the device), "Create a thread", "Your threads"
+  - T4.5 tick sync: when signed in, ticks are saved to the account
 
-251 tests, typecheck, lint and build pass.
+287 tests, typecheck, lint and build pass.
 
-## Current task: T4.5 tick sync (proposed, waiting for a yes)
+## Current task: 🛑 checkpoint 3
 
-- Signed in: ticks are saved to the account (`ticks` collection: `userId`, `threadKey`, `taskIds`; unique on user + thread).
-- Ticks made before signing in are merged into the account's.
-- Ticking stays instant; if saving fails, the tick stays on the device and is sent later.
-- Signed out: unchanged, this browser only.
-- The footer link says "sign in to sync ticks" again.
-- Ticks are private, even from a thread's creator. The server takes the user from the session, never from the request.
-
-Open details to confirm:
-1. Merge **once per device**, or unticked tasks would come back.
-2. Signing out removes the account's ticks from that browser (shared lab computers).
-3. Other devices catch up on opening or returning to the board, not every 5 s.
+Design edit mode together (popover, "+" card, settings panel) before any Phase 5 code.
 
 ## Key decisions
 
@@ -49,6 +40,7 @@ Open details to confirm:
 | Past deadline | Grey card + "TIME'S UP" stamp for 24 h, then hidden. Archives keep every task |
 | Times | Bangladesh time, stored in UTC; a time is always required |
 | Viewing | Always public, no account. A sign-in problem must never block a board |
+| Tick sync | Ticks made signed out merge once, at sign-in. Signing out clears the account's ticks from that browser. Other devices catch up on open or return. Nobody else can see someone's ticks |
 | Privacy | Keep name, email, Google ID only. No picture, tokens, IP or browser. Owner and editor emails never reach a page |
 | Rights | Editors do everything except archive and delete. Max 10 threads per person |
 | Live updates | Check a version number every 5 s; once a minute when idle; paused when hidden |
@@ -60,11 +52,11 @@ docs/            BUILD_PLAN.md (tasks, decisions), OVERVIEW.md (short, for the u
 backups/         gitignored
 web/
   app/           page (home), new/ (page + actions), [slug]/, demo/, not-found
-                 api/auth/[...all], api/threads/[slug]/version
+                 api/auth/[...all], api/threads/[slug]/version, api/ticks/[threadKey]
   components/    Board, TaskCard, Countdown, LiveUpdates, AccountLink, BatchFields,
                  CreateThreadForm, FindBoard, YourThreads, PaperNote, use*.ts hooks
-  lib/           pure rules:  slug, new-thread, board, look, time, task, ticks, poller, backup
-                 server only: db, env, auth, threads (loading), create-thread
+  lib/           pure rules:  slug, new-thread, board, look, time, task, ticks, tick-sync, poller, backup
+                 server only: db, env, auth, threads (loading), create-thread, save-ticks
                  sign-in:     auth-options (rules), auth-client (browser requests)
   scripts/       db-setup, db-seed, db-backup, db-restore (share with-db)
   tests/         Vitest, one file per area
@@ -83,7 +75,7 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 **Data**
 - Every write to a thread must `$inc: { version: 1 }`, or open boards won't notice.
 - Files used by `scripts/` can't import `server-only` code, except as types.
-- Ticks are keyed by the thread's `_id`, so moving or archiving must keep it.
+- Ticks are keyed by the thread's `_id`, so moving or archiving must keep it. Deleting a thread must delete its `ticks`.
 - There's one database, used for real data. Tests on it must clean up after themselves.
 - `.env.local` is secret: check its format without printing values. Next.js and Node parse it differently.
 
@@ -98,7 +90,7 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 
 ## Next steps
 
-1. **T4.5**, then 🛑 **checkpoint 3**: design edit mode together.
+1. 🛑 **Checkpoint 3**: design edit mode together.
 2. **Phase 5:** permissions, editing tasks on the board, thread settings, archiving. Hand `/cse-60-a-3.3` to the user's account.
 3. **Phase 6:** reports and `/admin`. Needs a Resend key and `ADMIN_EMAILS`.
 4. **Phase 7:** link previews, empty and error pages, clickable links, accessibility, security headers. 🛑 Checkpoint 4.

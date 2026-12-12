@@ -56,7 +56,7 @@ async function Thread({ slug: typed }: { slug: string }) {
           <div className="flex flex-col items-center gap-3">
             {/* On its own, so the board never waits for the sign-in check. */}
             <Suspense fallback={null}>
-              <Account />
+              <Account threadKey={thread.key} />
             </Suspense>
             <p className="rounded-note bg-paper/80 px-3 py-1">
               <PaperLink href="/">MU What&rsquo;s Left</PaperLink>

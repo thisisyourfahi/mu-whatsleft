@@ -6,36 +6,29 @@ import {
   parseTicks,
   ticksKey,
   toggleTickIds,
-  type StorageLike,
 } from "@/lib/ticks";
-
-/** In-memory stand-in for the browser's localStorage. */
-function fakeStorage(initial: Record<string, string> = {}) {
-  const data = new Map(Object.entries(initial));
-  const s: StorageLike & { data: Map<string, string> } = {
-    data,
-    getItem: (k) => data.get(k) ?? null,
-    setItem: (k, v) => void data.set(k, v),
-    removeItem: (k) => void data.delete(k),
-  };
-  return s;
-}
+import { fakeStorage } from "./stubs/storage";
 
 describe("parseTicks", () => {
   it("reads a saved list of task IDs", () => {
-    expect(parseTicks('["a","b"]')).toEqual(["a", "b"]);
+    expect(parseTicks('["a","b"]')).toEqual({ ids: ["a", "b"] });
   });
 
-  it.each([null, undefined, "", "not json", "{}", '"a"', "42", "null"])(
+  it("reads ticks that belong to an account", () => {
+    const ticks = { ids: ["a", "b"], account: { user: "rahim", saved: ["a"] } };
+    expect(parseTicks(JSON.stringify(ticks))).toEqual(ticks);
+  });
+
+  it.each([null, undefined, "", "not json", "{}", '"a"', "42", "null", '{"ids":["a"]}', '{"ids":["a"],"account":{"user":"rahim"}}'])(
     "treats damaged or unexpected data (%s) as no ticks",
     (raw) => {
-      expect(parseTicks(raw)).toEqual([]);
+      expect(parseTicks(raw)).toEqual({ ids: [] });
     },
   );
 
   it("keeps only sensible IDs and drops duplicates", () => {
     const tooLong = "x".repeat(65);
-    expect(parseTicks(JSON.stringify(["a", 1, null, "", tooLong, "a", "b"]))).toEqual(["a", "b"]);
+    expect(parseTicks(JSON.stringify(["a", 1, null, "", tooLong, "a", "b"]))).toEqual({ ids: ["a", "b"] });
   });
 });
 
@@ -208,5 +201,39 @@ describe("tick store", () => {
     store.refreshFromStorage(null); // storage.clear() in another tab
     expect(listener).toHaveBeenCalledTimes(1);
     expect(store.getSnapshot("60a").size).toBe(0);
+  });
+
+  it("doesn't tidy an account's ticks: this page may not know the newest tasks yet", () => {
+    const store = createTickStore(() => fakeStorage());
+    store.write("60a", { ids: ["newest"], account: { user: "rahim", saved: ["newest"] } });
+    store.toggle("60a", "t1", ["t1", "t2"]);
+    expect(store.read("60a")).toEqual({
+      ids: ["newest", "t1"],
+      account: { user: "rahim", saved: ["newest"] },
+    });
+  });
+
+  it("forgets an account's ticks on every board, and nothing else", () => {
+    const storage = fakeStorage({ "someone-elses-key": "x", [ticksKey("61b")]: '["mine"]' });
+    const store = createTickStore(() => storage);
+    const account = { user: "rahim", saved: [] };
+    store.write("60a", { ids: ["t1"], account });
+    store.write("60c", { ids: ["t2"], account });
+    const listener = vi.fn();
+    store.subscribe("60a", listener);
+
+    store.forgetAccount();
+
+    expect([...storage.data.keys()]).toEqual(["someone-elses-key", ticksKey("61b")]);
+    expect(store.getSnapshot("60a").size).toBe(0);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect([...store.getSnapshot("61b")]).toEqual(["mine"]);
+  });
+
+  it("forgets them too when storage is blocked and they're only in memory", () => {
+    const store = createTickStore(() => null);
+    store.write("60a", { ids: ["t1"], account: { user: "rahim", saved: [] } });
+    store.forgetAccount();
+    expect(store.read("60a")).toEqual({ ids: [] });
   });
 });
