@@ -1,3 +1,4 @@
+import { checkTitle } from "./settings-fields";
 import { buildSlug, type SlugParts } from "./slug";
 
 /**
@@ -5,7 +6,6 @@ import { buildSlug, type SlugParts } from "./slug";
  * the browser for quick feedback and on the server, where it counts.
  */
 
-export const MAX_TITLE_LENGTH = 40;
 export const MAX_THREADS_PER_PERSON = 10;
 
 export type NewThreadFields = SlugParts & { title: string };
@@ -50,12 +50,10 @@ export function checkNewThread(fields: NewThreadFields): Checked {
   if (!isFine("section")) errors.section = "One letter. No sections? Use A.";
   if (!isFine("semester")) errors.semester = "Choose a semester.";
 
-  const title = fields.title.replace(/\s+/g, " ").trim();
-  if ([...title].length > MAX_TITLE_LENGTH) {
-    errors.title = `At most ${MAX_TITLE_LENGTH} characters.`;
-  }
+  const title = checkTitle(fields.title);
+  if (!title.ok) errors.title = title.error;
 
   const slug = buildSlug(fields);
-  if (Object.keys(errors).length > 0 || slug === null) return { ok: false, errors };
-  return { ok: true, slug, title: title || undefined };
+  if (!title.ok || Object.keys(errors).length > 0 || slug === null) return { ok: false, errors };
+  return { ok: true, slug, title: title.value || undefined };
 }

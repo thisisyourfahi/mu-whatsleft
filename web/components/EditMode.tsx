@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import type { Task } from "@/lib/task";
 import { formatDue } from "@/lib/time";
+import { LINK } from "./Sheet";
 
 /*
  * The parts of a board that only its editors see. Hiding them from others is a
  * courtesy, not the lock: the server checks every edit (lib/edit-tasks.ts).
  */
-
-const LINK = "cursor-pointer font-bold underline decoration-2 underline-offset-4";
 
 /**
  * What a promise turned into, or null until then. When the promise changes
@@ -31,11 +30,27 @@ export function useWhenReady<T>(promise: Promise<T | null> | undefined): T | nul
   return value;
 }
 
-/** "Edit board", or "editing · done", under the "N left" note. */
-export function EditBar({ editing, onChange }: { editing: boolean; onChange: (editing: boolean) => void }) {
+/** "Edit board", or "editing · settings · done", under the "N left" note. */
+export function EditBar({
+  editing,
+  onChange,
+  onSettings,
+}: {
+  editing: boolean;
+  onChange: (editing: boolean) => void;
+  onSettings: () => void;
+}) {
   return (
     <p className="rounded-note bg-paper/90 px-4 py-1.5 shadow-pinned">
-      {editing && "editing · "}
+      {editing && (
+        <>
+          editing &middot;{" "}
+          <button type="button" className={LINK} onClick={onSettings}>
+            settings
+          </button>{" "}
+          &middot;{" "}
+        </>
+      )}
       <button type="button" className={LINK} onClick={() => onChange(!editing)}>
         {editing ? "done" : "Edit board"}
       </button>

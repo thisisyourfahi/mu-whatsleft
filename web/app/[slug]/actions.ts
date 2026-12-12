@@ -11,7 +11,17 @@ import {
   type Outcome,
 } from "@/lib/edit-tasks";
 import { withinLimit } from "@/lib/limits";
+import { checkEmail, checkTitle, MAX_EDITORS } from "@/lib/settings-fields";
 import { checkNewTask, checkTaskChanges, type TaskErrors } from "@/lib/task-fields";
+import {
+  addEditor,
+  deleteThread,
+  getSettings,
+  removeEditor,
+  renameThread,
+  type Settings,
+  type SettingsOutcome,
+} from "@/lib/thread-settings";
 import { isValidTickId } from "@/lib/ticks";
 
 /*
@@ -30,18 +40,29 @@ export type EditResult =
 
 const EDITS_PER_MINUTE = 60;
 
-const MESSAGES: Record<Exclude<Outcome, "done">, string> = {
+const SIGNED_OUT = "You're signed out. Sign in to edit.";
+
+const MESSAGES: Record<Exclude<Outcome | SettingsOutcome, "done">, string> = {
   "not-allowed": "You can't edit this board.",
   "no-thread": "This board isn't here any more.",
   "no-task": "Someone deleted this task in the meantime.",
   full: `This board has ${MAX_TASKS_PER_THREAD} tasks, which is the most it can hold. Delete some old ones first.`,
+  "editors-full": `A board can have ${MAX_EDITORS} editors at most. Remove someone first.`,
+  "own-email": "That's you. You made this board, so you can already edit it.",
+  "not-confirmed": "That isn't this board's address.",
 };
 
-/** What every edit has in common. Shows the result on the editor's own board at once. */
-async function edit(work: (person: CurrentUser) => Promise<Outcome>): Promise<EditResult> {
+/**
+ * What every edit has in common. Shows the result on the editor's own board at
+ * once, unless the page is `leaving` it.
+ */
+async function edit(
+  work: (person: CurrentUser) => Promise<Outcome | SettingsOutcome>,
+  { leaving = false } = {},
+): Promise<EditResult> {
   const person = await getCurrentUser();
-  if (!person) return { ok: false, message: "You're signed out. Sign in to edit." };
-  let outcome: Outcome;
+  if (!person) return { ok: false, message: SIGNED_OUT };
+  let outcome: Outcome | SettingsOutcome;
   try {
     if (!(await withinLimit(`edit:${person.id}`, EDITS_PER_MINUTE, 60_000))) {
       return { ok: false, message: "That's a lot of edits at once. Try again in a minute." };
@@ -52,7 +73,7 @@ async function edit(work: (person: CurrentUser) => Promise<Outcome>): Promise<Ed
     return { ok: false, message: "That didn't work. Please try again in a moment." };
   }
   // Also when it failed: the board they're looking at is out of date then.
-  refresh();
+  if (!(leaving && outcome === "done")) refresh();
   return outcome === "done" ? { ok: true } : { ok: false, message: MESSAGES[outcome] };
 }
 
@@ -84,3 +105,45 @@ export async function deleteTaskAction(threadKey: string, taskId: string): Promi
 /** An ID that isn't text could be a database command in disguise. */
 const editOne = async (taskId: unknown, work: (person: CurrentUser) => Promise<Outcome>) =>
   edit(async (person) => (isValidTickId(taskId) ? work(person) : "no-task"));
+
+/* ───────────── Settings ───────────── */
+
+/** Asked for only when the panel opens, so editors' addresses aren't part of any page. */
+export async function loadSettingsAction(
+  threadKey: string,
+): Promise<{ ok: true; settings: Settings } | { ok: false; message: string }> {
+  const person = await getCurrentUser();
+  if (!person) return { ok: false, message: SIGNED_OUT };
+  try {
+    const settings = await getSettings(person, threadKey);
+    return typeof settings === "string"
+      ? { ok: false, message: MESSAGES[settings] }
+      : { ok: true, settings };
+  } catch (error) {
+    console.error("Couldn't load a board's settings:", error);
+    return { ok: false, message: "The settings couldn't be loaded. Please try again in a moment." };
+  }
+}
+
+export async function renameThreadAction(threadKey: string, title: string): Promise<EditResult> {
+  const checked = checkTitle(title);
+  if (!checked.ok) return { ok: false, message: checked.error };
+  return edit((person) => renameThread(person, threadKey, checked.value));
+}
+
+export async function addEditorAction(threadKey: string, email: string): Promise<EditResult> {
+  const checked = checkEmail(email);
+  if (!checked.ok) return { ok: false, message: checked.error };
+  return edit((person) => addEditor(person, threadKey, checked.value));
+}
+
+export async function removeEditorAction(threadKey: string, email: string): Promise<EditResult> {
+  const checked = checkEmail(email);
+  if (!checked.ok) return { ok: false, message: checked.error };
+  return edit((person) => removeEditor(person, threadKey, checked.value));
+}
+
+/** `typedAddress` is what the person typed to confirm. The page then leaves the board. */
+export async function deleteThreadAction(threadKey: string, typedAddress: string): Promise<EditResult> {
+  return edit((person) => deleteThread(person, threadKey, typedAddress), { leaving: true });
+}

@@ -1,10 +1,9 @@
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   addTaskAction,
   changeTaskAction,
   deleteTaskAction,
   shuffleLookAction,
-  type EditResult,
 } from "@/app/[slug]/actions";
 import { TASK_TYPE_LABELS, TASK_TYPES, type Task } from "@/lib/task";
 import {
@@ -21,15 +20,12 @@ import {
 } from "@/lib/task-fields";
 import { formatDue, isPastDue } from "@/lib/time";
 import { BUTTON, Field, FIELD } from "./BatchFields";
+import { LINK, NoteLine, Question, SECOND_BUTTON, Sheet, useEdit } from "./Sheet";
 
 const TIME_SHORTCUTS = [
   { label: "10:00 AM", time: "10:00" },
   { label: "11:59 PM", time: "23:59" },
 ];
-
-const LINK = "cursor-pointer font-bold underline decoration-2 underline-offset-4 disabled:opacity-60";
-const SECOND_BUTTON =
-  "w-full cursor-pointer rounded-note border-2 border-ink px-4 py-2.5 font-bold disabled:cursor-default disabled:opacity-60";
 
 type Props = {
   threadKey: string;
@@ -40,36 +36,31 @@ type Props = {
   onClose: () => void;
 };
 
-type Question = { kind: "past"; addAnother: boolean } | { kind: "delete" };
+type Asking = { kind: "past"; addAnother: boolean } | { kind: "delete" };
 
 /**
- * Add or change a task, in a panel over the board: from the bottom on phones,
- * centered on larger screens (.sheet in globals.css).
+ * Add or change a task, in a panel over the board.
  *
  * Only changed fields are sent, so another editor's change to a different
  * field stays. Questions ("Delete it?") appear in place of the buttons.
  */
 export function TaskForm({ threadKey, task, courses, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const ids = useId();
 
   const [before, setBefore] = useState(() => (task ? fieldsOf(task) : EMPTY));
   const [fields, setFields] = useState(before);
   const [errors, setErrors] = useState<TaskErrors>({});
-  const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
-  const [question, setQuestion] = useState<Question | null>(null);
-  const [busy, startBusy] = useTransition();
+  const [question, setQuestion] = useState<Asking | null>(null);
+  const { busy, note, setNote, run } = useEdit();
 
   const changed = changedFields(before, fields);
   const isChanged = Object.keys(changed).length > 0;
 
   useEffect(() => {
-    if (!dialogRef.current?.open) dialogRef.current?.showModal();
-    // Focusing a field opens a phone's keyboard, so only do that when there's
-    // something to type first.
-    (task ? headingRef : nameRef).current?.focus();
+    // Only when there's something to type first: this opens a phone's keyboard.
+    if (!task) nameRef.current?.focus();
   }, [task]);
 
   useEffect(() => {
@@ -86,19 +77,6 @@ export function TaskForm({ threadKey, task, courses, onClose }: Props) {
   /** Closing the dialog itself puts the focus back on the card it came from. */
   const close = () => dialogRef.current?.close();
 
-  const run = (action: () => Promise<EditResult>, onDone: () => void) => {
-    setQuestion(null);
-    setNote(null);
-    startBusy(async () => {
-      const result = await action().catch(
-        (): EditResult => ({ ok: false, message: "That didn't work. Check your connection and try again." }),
-      );
-      if (result.ok) return onDone();
-      setErrors(result.errors ?? {});
-      if (result.message) setNote({ text: result.message, bad: true });
-    });
-  };
-
   const save = (addAnother: boolean, pastIsFine = false) => {
     if (task && !isChanged) return close();
     const checked = task ? checkTaskChanges(changed) : checkNewTask(fields);
@@ -109,6 +87,7 @@ export function TaskForm({ threadKey, task, courses, onClose }: Props) {
     if (dueAt && isPastDue(dueAt, new Date()) && !pastIsFine) {
       return setQuestion({ kind: "past", addAnother });
     }
+    setQuestion(null);
     run(
       () => (task ? changeTaskAction(threadKey, task.id, changed) : addTaskAction(threadKey, fields)),
       () => {
@@ -119,6 +98,7 @@ export function TaskForm({ threadKey, task, courses, onClose }: Props) {
         setNote({ text: `Added "${fields.title.trim()}".`, bad: false });
         nameRef.current?.focus();
       },
+      (refused) => setErrors(refused.errors ?? {}),
     );
   };
 
@@ -133,33 +113,20 @@ export function TaskForm({ threadKey, task, courses, onClose }: Props) {
   const due = checkTaskChanges({ date: fields.date, time: fields.time });
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="sheet"
-      aria-labelledby={`${ids}-heading`}
+    <Sheet
+      dialogRef={dialogRef}
+      title={task ? "Edit task" : "Add a task"}
+      canTapAway={!isChanged}
       onClose={onClose}
-      onClick={(e) => {
-        // A tap beside the panel. Not when something would be lost.
-        if (e.target === e.currentTarget && !isChanged) close();
-      }}
     >
       <form
         noValidate
-        className="flex flex-col gap-4 px-5 py-5 sm:px-6"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!busy && !question) save(false);
         }}
       >
-        <div className="flex items-center justify-between gap-4">
-          <h2 ref={headingRef} id={`${ids}-heading`} tabIndex={-1} className="sheet-heading text-xl font-bold">
-            {task ? "Edit task" : "Add a task"}
-          </h2>
-          <button type="button" className={LINK} onClick={close}>
-            close
-          </button>
-        </div>
-
         <Field label="Name" error={errors.title}>
           {(aria) => <input {...input("title")} {...aria} ref={nameRef} maxLength={MAX_NAME_LENGTH} />}
         </Field>
@@ -217,37 +184,26 @@ export function TaskForm({ threadKey, task, courses, onClose }: Props) {
           )}
         </Field>
 
-        <p role="status" className={note ? `font-bold ${note.bad ? "text-danger" : ""}` : "sr-only"}>
-          {note?.text}
-        </p>
+        <NoteLine note={note} />
 
         {question ? (
-          // The keys make this a new set of buttons, so that autoFocus works.
-          <div key="question" className="flex flex-col gap-3 rounded-note border-2 border-danger p-4">
-            <p role="alert" className="font-bold wrap-anywhere">
-              {question.kind === "delete"
+          <Question
+            text={
+              question.kind === "delete"
                 ? `Delete "${before.title}"? It will be gone for everyone, for good.`
-                : "This has already passed. Save anyway?"}
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" autoFocus className={SECOND_BUTTON} onClick={() => setQuestion(null)}>
-                {question.kind === "delete" ? "Keep it" : "Go back"}
-              </button>
-              <button
-                type="button"
-                className={BUTTON}
-                onClick={() =>
-                  question.kind === "past"
-                    ? save(question.addAnother, true)
-                    : task && run(() => deleteTaskAction(threadKey, task.id), close)
-                }
-              >
-                {question.kind === "delete" ? "Delete" : "Save anyway"}
-              </button>
-            </div>
-          </div>
+                : "This has already passed. Save anyway?"
+            }
+            no={question.kind === "delete" ? "Keep it" : "Go back"}
+            yes={question.kind === "delete" ? "Delete" : "Save anyway"}
+            onNo={() => setQuestion(null)}
+            onYes={() => {
+              if (question.kind === "past") return save(question.addAnother, true);
+              setQuestion(null);
+              if (task) run(() => deleteTaskAction(threadKey, task.id), close);
+            }}
+          />
         ) : (
-          <div key="buttons" className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3">
             <button type="submit" className={BUTTON} disabled={busy}>
               {busy ? "Saving…" : "Save"}
             </button>
@@ -283,6 +239,6 @@ export function TaskForm({ threadKey, task, courses, onClose }: Props) {
           </div>
         )}
       </form>
-    </dialog>
+    </Sheet>
   );
 }

@@ -5,11 +5,11 @@ import { createThreadAction, type CreateState } from "@/app/new/actions";
 import { signInWithGoogle } from "@/lib/auth-client";
 import {
   checkNewThread,
-  MAX_TITLE_LENGTH,
   newThreadHref,
   type FieldErrors,
   type NewThreadFields,
 } from "@/lib/new-thread";
+import { MAX_TITLE_LENGTH } from "@/lib/settings-fields";
 import { buildSlug } from "@/lib/slug";
 import { BatchFields, BUTTON, Field, FIELD } from "./BatchFields";
 import { PaperLink } from "./PaperNote";

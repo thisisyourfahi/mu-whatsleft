@@ -7,6 +7,7 @@ import { isPastDue } from "@/lib/time";
 import { AddTaskCard, EditBar, PastTasks, useWhenReady } from "./EditMode";
 import { TaskCard } from "./TaskCard";
 import { TaskForm } from "./TaskForm";
+import { ThreadSettings } from "./ThreadSettings";
 import { useNow } from "./useNow";
 import { useTicks } from "./useTicks";
 
@@ -54,6 +55,7 @@ export function Board({ threadKey, title, tasks, emptyNote, footer, past }: Prop
   const editing = wantsToEdit && hidden !== null;
   /** What the form is for: a task, a new one, or nothing (closed). */
   const [form, setForm] = useState<{ task: Task | null } | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
   const courses = [...new Set([...tasks, ...(hidden ?? [])].flatMap((t) => t.course ?? []))].sort();
 
   return (
@@ -68,7 +70,9 @@ export function Board({ threadKey, title, tasks, emptyNote, footer, past }: Prop
         >
           {left} left
         </p>
-        {hidden && <EditBar editing={editing} onChange={setWantsToEdit} />}
+        {hidden && (
+          <EditBar editing={editing} onChange={setWantsToEdit} onSettings={() => setShowSettings(true)} />
+        )}
       </header>
 
       <ol className="card-grid mt-10 w-full max-w-[1400px]">
@@ -92,6 +96,8 @@ export function Board({ threadKey, title, tasks, emptyNote, footer, past }: Prop
       {editing && <PastTasks tasks={pastTasks(tasks, hidden, now)} onEdit={(task) => setForm({ task })} />}
 
       {form && <TaskForm threadKey={threadKey} task={form.task} courses={courses} onClose={() => setForm(null)} />}
+
+      {showSettings && <ThreadSettings threadKey={threadKey} onClose={() => setShowSettings(false)} />}
 
       {footer && <footer className="mt-auto pt-16 text-sm">{footer}</footer>}
     </div>
