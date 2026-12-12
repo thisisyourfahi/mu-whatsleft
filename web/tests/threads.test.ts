@@ -148,7 +148,7 @@ describe("getArchive", () => {
 });
 
 describe("getThreadsOf", () => {
-  const me = { id: "me", email: "Me@Example.com" };
+  const me = { id: "me", email: "Me@Example.com", emailVerified: true };
 
   it("asks only for threads this person created or edits", async () => {
     find.mockReturnValue(listOf([]));
@@ -156,6 +156,12 @@ describe("getThreadsOf", () => {
     const theirs = { $or: [{ ownerId: "me" }, { editorEmails: "me@example.com" }] };
     expect(find.mock.calls.map((call) => call[0])).toEqual([theirs, theirs]);
     expect(collection.mock.calls.flat()).toEqual(["threads", "archives"]);
+  });
+
+  it("doesn't look for an email address Google hasn't verified", async () => {
+    find.mockReturnValue(listOf([]));
+    await getThreadsOf({ ...me, emailVerified: false });
+    expect(find.mock.calls[0][0]).toEqual({ $or: [{ ownerId: "me" }] });
   });
 
   it("gives each one's name, link, role and open tasks, and nothing private", async () => {

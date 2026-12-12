@@ -133,6 +133,14 @@ describe("signing in with Google", () => {
     expect(JSON.stringify(db)).not.toMatch(/SECRET|203\.0\.113\.7/);
   });
 
+  it("remembers whether Google has verified the address (lib/permissions.ts relies on it)", async () => {
+    const { cookie } = await signIn();
+    expect((await whoIs(cookie))?.user.emailVerified).toBe(true);
+    const karim = { ...RAHIM, sub: "google-id-2", email: "karim@example.com", email_verified: false };
+    const unverified = await signIn(karim);
+    expect((await whoIs(unverified.cookie))?.user.emailVerified).toBe(false);
+  });
+
   it("still keeps nothing extra when someone signs in again", async () => {
     await signIn();
     await signIn();

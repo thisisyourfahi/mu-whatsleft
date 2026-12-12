@@ -77,7 +77,7 @@ Rate limits on edits and reports · no analytics/trackers · security headers ·
 ### Still open (settled at checkpoints)
 - ~~Type colors, span odds, row height, accent font, flip feel~~ → settled at checkpoint 1 (see the table under Checkpoint 1 in A5)
 - ~~Slug rules, homepage copy~~ → settled at checkpoint 2 (see the table under Checkpoint 2 in A5)
-- Edit mode details (checkpoint 3)
+- ~~Edit mode details~~ → settled at checkpoint 3 (see the table under Checkpoint 3 in A5)
 
 ---
 
@@ -283,13 +283,26 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [x] **T4.5** Tick sync: `ticks` collection; `toggleTick` action; on sign-in, merge local + server (union) and write both. When signed in, `useTicks` uses server state with optimistic local updates.
   **Decided (2026-12-12):** ticks made while signed out are merged once per sign-in; signing out removes the account's ticks from that browser; other devices catch up when the board is opened or returned to, not every 5 s.
   Built: `lib/tick-sync.ts` (when and what to send; tested with several pretend devices), `lib/ticks.ts` (each board's saved ticks now remember what the account last had; the difference is what still has to be sent), `lib/save-ticks.ts` (database), `POST /api/ticks/[threadKey]` instead of a `toggleTick` action (one request sends and fetches, and survives closing the page), `useTickSync` and `signOutWithTicks` in `components/useTicks.ts`. A failed save stays on the device and is tried again after 30 s, when the connection returns, or at the next visit. Only tasks that exist on the board can be saved. If a sign-in runs out by itself, the ticks stay visible and are sent at the next sign-in. Boards say "sign in to sync ticks"; the homepage keeps "sign in".
-- 🛑 **Checkpoint 3**: walk through edit mode together (popover, "+" card, settings panel).
+- 🛑 **Checkpoint 3** (held 2026-12-12): walk through edit mode together (popover, "+" card, settings panel).
+
+  **Decided at checkpoint 3:**
+  | Topic | Decision |
+  |---|---|
+  | Task form | One panel: slides up from the bottom on phones, centered on laptops, board dimmed behind it. Not a pop-up beside the card |
+  | Time when adding | Starts empty, with one-tap shortcuts (10:00 AM, 11:59 PM) |
+  | Deadline already passed | Warn ("This has already passed. Save anyway?"), then allow |
+  | Tasks over for more than 24 h | Editors can list them in edit mode ("show N past tasks"), e.g. to give a postponed exam a new date |
+  | Two editors, same task | Last save wins, no warning |
+  | Deleting a task | Ask first, inside the form; then it's gone for good |
+  | After adding a task | "Save" closes the form; "Save and add another" clears it but keeps the course |
+  | Inviting an editor | By Google email; no email is sent. Settings says to ask them to sign in with that address |
 
 ### Phase 5: Edit mode + archive
-- [ ] **T5.1** `lib/permissions.ts`: `roleFor(thread, user)` → `admin | owner | editor | viewer`; `can(role, action)` matching the A1 table.
+- [x] **T5.1** `lib/permissions.ts`: `roleFor(thread, user)` → `admin | owner | editor | viewer`; `can(role, action)` matching the A1 table.
   *Done when:* tests cover every row of the table.
+  Built: `lib/permissions.ts` with the table's own five columns as roles: `visitor | signed-in | editor | creator | admin`. `roleFor(null, user)` gives someone's role on the site as a whole (for `/new` and `/admin`). Editors and admins are matched by email only if Google has verified it (also in "Your threads"); the creator goes by account. With `ADMIN_EMAILS` missing or wrong, nobody is an admin and everything else keeps working.
 - [ ] **T5.2** Task actions: `addTask`, `updateTask`, `deleteTask`, `rerollLook`. Each one: session → role check → zod → write → `version++` → `revalidatePath`. Rate limit 60 edits/min per user.
-- [ ] **T5.3** UI: `EditToggle` (editor+ only), `AddTaskCard` (dashed "+" card, first in the grid), `TaskEditor` popover (name, date, time, course with suggestions, type, description, re-roll span, delete with confirm). In edit mode, a tap opens the editor instead of flipping.
+- [ ] **T5.3** UI: `EditToggle` (editor+ only), `AddTaskCard` (dashed "+" card, first in the grid), `TaskEditor` panel (name, date, time, course with suggestions, type, description, re-roll span, delete with confirm). In edit mode, a tap opens the editor instead of flipping.
 - [ ] **T5.4** `ThreadSettings` panel: rename, editor list (invite/remove by email; the creator can't be removed), Archive (creator), Delete (creator, typed confirmation). Deleting a thread also deletes everyone's `ticks` for it (same for T6.3).
 - [ ] **T5.5** Archive: `archiveThread` copies the thread to `archives` as `<slug>-<year>` (+ collision suffix) and deletes it from `threads`, in a transaction. `/archive/[archiveSlug]` is a read-only board (no polling, no edit).
 

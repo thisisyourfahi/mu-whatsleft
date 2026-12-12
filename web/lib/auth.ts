@@ -27,7 +27,13 @@ let auth: ReturnType<typeof createAuth> | undefined;
 /** Created on first use, so pages that need no sign-in work without its settings. */
 export const getAuth = () => (auth ??= createAuth());
 
-export type CurrentUser = { id: string; name: string; email: string };
+export type CurrentUser = {
+  id: string;
+  name: string;
+  email: string;
+  /** Google has checked that the address is theirs. See lib/permissions.ts. */
+  emailVerified: boolean;
+};
 
 /**
  * Who is making this request, or null when signed out.
@@ -48,8 +54,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       query: { disableRefresh: true },
     });
     if (!session) return null;
-    const { id, name, email } = session.user;
-    return { id, name, email };
+    const { id, name, email, emailVerified } = session.user;
+    return { id, name, email, emailVerified };
   } catch (error) {
     console.error("Couldn't check who is signed in:", error);
     return null;

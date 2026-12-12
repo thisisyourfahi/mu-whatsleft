@@ -3,6 +3,7 @@ import type { ObjectId } from "mongodb";
 import { io } from "next/cache";
 import { visibleTasks } from "./board";
 import { getDb } from "./db";
+import { verifiedEmail } from "./permissions";
 import { threadTitle } from "./slug";
 import type { Task } from "./task";
 import { isPastDue } from "./time";
@@ -153,11 +154,13 @@ export type ThreadSummary = {
 export async function getThreadsOf(person: {
   id: string;
   email: string;
+  emailVerified: boolean;
 }): Promise<{ active: ThreadSummary[]; archived: ThreadSummary[] }> {
   await io();
   const db = getDb();
+  const email = verifiedEmail(person);
   const theirs = {
-    $or: [{ ownerId: person.id }, { editorEmails: person.email.toLowerCase() }],
+    $or: [{ ownerId: person.id }, ...(email ? [{ editorEmails: email }] : [])],
   };
   const projection = { slug: 1, archiveSlug: 1, originalSlug: 1, title: 1, ownerId: 1, "tasks.dueAt": 1 };
   const [threads, archives] = await Promise.all([
