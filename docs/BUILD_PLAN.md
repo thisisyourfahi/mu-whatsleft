@@ -5,14 +5,14 @@ Detailed, task-by-task plan for building the site. Each task has a **Done when**
 
 ## Context
 
-At the end of every semester, Metropolitan University students lose track of 10–15 pending items (assignments, quizzes, CTs, projects). The goal is **not** a to-do app. Each batch/semester gets one public URL (`mu-whatsleft.com/60a-3.1`) that shows everything still due, in deadline order, as a playful **cork pinboard**: a grid of rectangular task cards, each spanning a different, random number of columns and rows, each with a live countdown.
+At the end of every semester, Metropolitan University students lose track of 10–15 pending items (assignments, quizzes, CTs, projects). The goal is **not** a to-do app. Each batch/semester gets one public URL (`mu-whatsleft.com/cse-60-a-3.3`) that shows everything still due, in deadline order, as a playful **cork pinboard**: a grid of rectangular task cards, each spanning a different, random number of columns and rows, each with a live countdown.
 
 ---
 
 ## A1. Locked decisions
 
 ### Viewing & ticking
-- Thread URL `/<slug>`, public, no account needed. `/60A` → `/60a`.
+- Thread URL `/<slug>`, public, no account needed. The slug is always department-batch-section-semester, e.g. `/cse-60-a-3.3` (checkpoint 2). Capitals are fixed (`/CSE-60-A-3.3` → `/cse-60-a-3.3`); anything else that doesn't match exactly is "Page not found".
 - Header: thread title + **"N left"** (your un-ticked, not-expired tasks). Footer: tiny "sign in to sync ticks" / "sign out" link + "report" link.
 - Cork-board background. Tasks are an ordered list by `dueAt`, laid out as a **card grid** (see "Card grid" below).
 - **Front** of a card: name (big) · due date + time (small, light) · live countdown `3d 04h 12m 09s`. Under 24 h, the countdown turns red.
@@ -60,7 +60,7 @@ Google sign-in (Better Auth). Editors are invited by Google email. Admins are li
 - Editing happens **on the board** via an **"Edit board" toggle** (visible to editor+ only).
 
 ### Homepage
-"Which batch?" go-to box + "Create a thread" + your own threads (active and archived) when signed in.
+Headline "Never miss a deadline again" + four fields to find your board (department, batch, section, semester) + "Create a thread" + your own threads (active and archived) when signed in. No demo link (checkpoint 2).
 
 ### Archive
 The creator archives → the thread moves to `/archive/<slug>-<year>` (with `-2`, `-3` added on collision), read-only; ticks still work. The original slug is freed. Visiting the old slug shows "This thread was archived → view it / create a new one" until someone reuses it.
@@ -76,8 +76,8 @@ Rate limits on edits and reports · no analytics/trackers · security headers ·
 
 ### Still open (settled at checkpoints)
 - ~~Type colors, span odds, row height, accent font, flip feel~~ → settled at checkpoint 1 (see the table under Checkpoint 1 in A5)
-- Slug rules (draft: `^[a-z0-9][a-z0-9.-]{1,31}$`, first come first served)
-- Homepage copy
+- ~~Slug rules, homepage copy~~ → settled at checkpoint 2 (see the table under Checkpoint 2 in A5)
+- Edit mode details (checkpoint 3)
 
 ---
 
@@ -132,7 +132,7 @@ reports {            // index: { status, createdAt }
 // Better Auth manages: user, session, account, verification
 ```
 
-**Reserved slugs:** `new, api, auth, login, logout, me, admin, archive, about, settings, demo, _next, favicon.ico, robots.txt, sitemap.xml`
+**Slugs:** always `department-batch-section-semester` (T3.6), so they can't clash with the site's own pages and no reserved list is needed.
 
 **Env vars (`.env.local`, gitignored):**
 `MONGODB_URI, BETTER_AUTH_SECRET, BETTER_AUTH_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY, REPORT_FROM_EMAIL, ADMIN_EMAILS`
@@ -249,14 +249,33 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   Built: `lib/poller.ts` (when to check; plain logic, tested on a fake clock) + `components/LiveUpdates.tsx` (connects it to the thread page). Once a minute after 5 minutes without a tap, scroll or key press, to stay within the free hosting plan. The address returns `{ key, version }`, or `null` when the thread is gone; failed checks are ignored and retried. **Every write to a thread must do `$inc: { version: 1 }`** (T5.2, T5.4), or open boards won't notice. No "updated" message for now.
 - [x] **T3.5** `scripts/backup.ts`: JSON export of `threads`, `archives`, `ticks`, `reports` (run manually or weekly).
   Built: `npm run db:backup` saves every collection to `backups/<date>_<time>.json` (gitignored: it will hold email addresses) and reads the file back to check it. Accounts are included so restored threads keep their owner; sessions, one-time codes and Google tokens are not (`lib/backup.ts`). `npm run db:restore` lists what's missing from the database, `npm run db:restore apply` puts it back; it never changes or deletes existing data. It does bring back things deleted on purpose (e.g. by moderation), so check the list first. Consider a scheduled backup in Phase 8. **T4.1:** recheck the names of Better Auth's collections and token fields against `lib/backup.ts`.
-- 🛑 **Checkpoint 2**: settle slug rules and homepage copy.
+- 🛑 **Checkpoint 2** (held 2026-12-12): settle slug rules and homepage copy.
+
+  **Decided at checkpoint 2:**
+  | Topic | Decision |
+  |---|---|
+  | Address format | **department-batch-section-semester**, all four parts always: `cse-60-a-3.3`. A batch without sections uses `a` |
+  | Departments | Fixed list: `cse` `swe` `eee` `bba` `law` `eng` `eco` `ds` (Data Science, in case it starts) |
+  | Typed loosely | Only the exact address works; capitals are the one exception and are fixed automatically |
+  | Who gets an address | First come, first served; unfair ones are reported and handed over by the admin (T6.3) |
+  | Changing it later | Fixed once created; only the title can change |
+  | New semester | A new address each semester; the create page asks for the semester like any other part |
+  | Homepage headline | **"Never miss a deadline again"** / "One board per batch, with every deadline counting down." |
+  | Finding a board | Four small fields (department list, batch, section, semester) + "Show my board"; remembers the last choice on that device |
+  | Demo link | Removed from the homepage; `/demo` itself stays for testing |
+  | Times on our own board | Still unconfirmed guesses (CTs 10:00 AM, rest 11:59 PM, web project 20 Dec). Confirm before sharing the link |
+
+- [ ] **T3.6** Checkpoint 2 changes:
+  1. `lib/slug.ts`: the new format and department list instead of the draft rules; build and split addresses (for the homepage fields and `/new`). Assumed limits: batch 1–999 without leading zeros, section one letter, semester 1.1–4.3. No reserved names needed any more: no page of ours can look like `cse-60-a-3.3`.
+  2. A thread without a title shows "CSE 60A · 3.3".
+  3. Move our board from `/60a-3.3` to `/cse-60-a-3.3`, keeping its ID so saved ticks survive; `db:seed` uses the new address.
+  4. Tests; check the old address says "Page not found".
 
 ### Phase 4: Sign-in, creating threads, tick sync
 - [ ] **T4.1** `lib/auth.ts` (Better Auth, Google, MongoDB adapter), `app/api/auth/[...all]/route.ts`, `lib/auth-client.ts`. Footer link: "sign in to sync ticks" ↔ "signed in as … · sign out".
-- [ ] **T4.2** `lib/slug.ts`: normalize, validate, reserved list.
-  *Done when:* tests pass.
-- [ ] **T4.3** `/new` + `createThread` action: sign-in gate, slug checks, duplicate key (Mongo 11000) → friendly "taken" message, max 10 active threads per user. Redirects to the new board.
-- [ ] **T4.4** Home page: go-to box (normalizes input, navigates), "Create a thread", "Your threads" (owned + editor-of, active + archived).
+- [ ] **T4.2** `lib/slug.ts`: normalize, validate, reserved list. → Replaced by T3.6.
+- [ ] **T4.3** `/new` + `createThread` action: sign-in gate, the same four fields as the homepage + optional title, duplicate key (Mongo 11000) → friendly "taken" message, max 10 active threads per user. Redirects to the new board. Adds the "Create it" button to the "Nobody has made …" note.
+- [ ] **T4.4** Home page: headline, four fields + "Show my board" (remembers the last choice), "Create a thread", "Your threads" (owned + editor-of, active + archived). Remove the demo link.
 - [ ] **T4.5** Tick sync: `ticks` collection; `toggleTick` action; on sign-in, merge local + server (union) and write both. When signed in, `useTicks` uses server state with optimistic local updates.
 - 🛑 **Checkpoint 3**: walk through edit mode together (popover, "+" card, settings panel).
 
@@ -281,7 +300,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - 🛑 **Checkpoint 4**: full review before going live.
 
 ### Phase 8: Deploy
-- [ ] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL. Before launch, hand the seeded `/60a-3.3` thread to a real owner (admin "Take over", T6.3), or remove it with `npm run db:seed:remove` and recreate it on the site.
+- [ ] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL. Before launch, hand the seeded `/cse-60-a-3.3` thread to a real owner (admin "Take over", T6.3), or remove it with `npm run db:seed:remove` and recreate it on the site.
 - [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); publish the consent screen.
 - [ ] **T8.3** Attach `mu-whatsleft.com` (when bought); verify the Resend domain sender.
 

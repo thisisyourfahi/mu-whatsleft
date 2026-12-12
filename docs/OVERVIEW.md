@@ -1,6 +1,6 @@
 # MU What's Left: how it's built and why
 
-One public page per batch (`mu-whatsleft.com/60a-3.1`) showing everything still due, as a cork pinboard: a grid of task cards in deadline order, each spanning a different random number of columns and rows, colored by task type, with live countdowns.
+One public page per batch (`mu-whatsleft.com/cse-60-a-3.3`) showing everything still due, as a cork pinboard: a grid of task cards in deadline order, each spanning a different random number of columns and rows, colored by task type, with live countdowns.
 
 | Property | What | Why | How |
 |---|---|---|---|
@@ -13,7 +13,7 @@ One public page per batch (`mu-whatsleft.com/60a-3.1`) showing everything still 
 | **Mobile-first** | Designed for phones first | That's where students will open it | 3-column grid on phones (8 on laptops), text that scales to each card, touch gestures, no double-tap zoom on cards |
 | **Reliability** | Correct countdowns for everyone | Wrong times = missed exams | All times stored in UTC, entered and shown in Bangladesh time; deadline time is required |
 | **Cost** | Free to run | Student project | Free tiers: Vercel (hosting), MongoDB Atlas (database), Resend (emails); only the domain costs money |
-| **Longevity** | Old semesters don't clog URLs | Batches reuse names like /60a | Archive moves a thread to /archive/… and frees its URL |
+| **Longevity** | Old semesters don't clog URLs | A finished semester shouldn't stay in the way | Archive moves a thread to /archive/… and frees its URL |
 | **Maintainability** | Easy to change later | You'll keep improving it | Small set of tools, typed code, tests for the tricky logic, manual backup script |
 
 **Stack:** Next.js · MongoDB Atlas · Better Auth (Google) · Tailwind · Resend · Vercel
