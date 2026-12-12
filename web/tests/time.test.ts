@@ -8,6 +8,7 @@ import {
   isDueSoon,
   isExpired,
   isPastDue,
+  tonight,
   utcToDhaka,
 } from "@/lib/time";
 
@@ -139,5 +140,12 @@ describe("formatDay", () => {
   it("is the day in Bangladesh, with the year", () => {
     expect(formatDay(new Date("2026-12-31T17:59:59Z"))).toBe("31 December 2026");
     expect(formatDay(new Date("2026-12-31T18:00:00Z"))).toBe("1 January 2027");
+  });
+});
+
+describe("tonight", () => {
+  it("is 11:59 PM of the day it is in Bangladesh", () => {
+    expect(formatDue(tonight(utc("2026-12-21T17:58:59Z")))).toBe("21 December · 11:59 PM");
+    expect(formatDue(tonight(utc("2026-12-21T18:00:00Z")))).toBe("22 December · 11:59 PM");
   });
 });

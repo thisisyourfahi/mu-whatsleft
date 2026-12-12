@@ -54,6 +54,9 @@ export function utcToDhaka(dueAt: Date): { date: string; time: string } {
   };
 }
 
+/** 11:59 PM today in Bangladesh, the usual deadline for "tonight". */
+export const tonight = (now: Date): Date => dhakaToUtc(utcToDhaka(now).date, "23:59");
+
 /** "21 December · 10:00 AM" (Bangladesh time, 12-hour clock). */
 export function formatDue(dueAt: Date): string {
   const w = new Date(dueAt.getTime() + DHAKA_OFFSET_MS);

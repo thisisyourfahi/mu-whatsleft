@@ -1,6 +1,6 @@
 # MU What's Left: progress
 
-As of 12 Dec 2026, after T5.5 (Phase 5 finished). Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+As of 12 Dec 2026, after the homepage redesign (Phase 5 finished). Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 One public board per batch and semester (`/cse-60-a-3.3`) showing every pending task as a card on a cork board, in deadline order, with live countdowns. Not a to-do app.
 
@@ -28,16 +28,19 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
   - T5.3 edit mode on the board: add, change, shuffle, delete, past tasks
   - T5.4 board settings: title, editors, deleting the board
   - T5.5 archiving: `/archive/cse-60-a-3.3-2026`, read-only
+- **Homepage redesign** (between phases): cards that explain the site, with the form on the back of a dark one
 
-464 tests, typecheck, lint and build pass.
+465 tests, typecheck, lint and build pass.
 
 ## Pick up here
 
-1. **Everything up to T5.5 is committed and pushed** to GitHub (`origin`, a public repository). Commit and push only when the user asks.
+1. **Everything up to T5.5 is committed and pushed** to GitHub (`origin`, a public repository). The homepage redesign is committed, not pushed. Open question: the timer on its "Tap a card once to flip it" card confused the user (give it its own card, make that card a sample task, or remove it). Commit and push only when the user asks.
 2. **T6.1 (reporting a board) is proposed and waits for a yes.** A small "report" link in every board's footer opens a panel for a reason (up to 300 characters). To confirm:
    - No sign-in needed.
    - At most 3 reports an hour per person. The same board again within that hour isn't saved twice.
    - A signed-out person is counted by a scrambled form of their IP address, deleted after about an hour and never saved with the report. (We said we'd never keep IP addresses, so this needs a clear yes.)
+   - Should a report say who sent it, if they're signed in? (Suggested: no.) Do archives get the link too? (Suggested: yes.)
+   - Add the homepage's "See something wrong?" card in T6.1.
 3. **T6.2** (emailing reports) needs a Resend key and `ADMIN_EMAILS` in `.env.local`.
 
 ## Key decisions
@@ -52,6 +55,7 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 | Past deadline | Grey card + "TIME'S UP" stamp for 24 h, then hidden. Archives keep every task |
 | Times | Bangladesh time, stored in UTC; a time is always required |
 | Viewing | Always public, no account. A sign-in problem must never block a board |
+| Homepage | A small board: cards flip and tick like real ones (ticks not saved). The dark card holds the form, or opens the remembered batch's board. "Your threads" on top when signed in |
 | Edit mode | One panel for the task form (bottom on phones, centered on laptops). Time starts empty with shortcuts. Past deadlines: warn, then allow. Past tasks listed for editors only. Last save wins. Deleting asks first. "Save and add another". Editors are invited by Google email, no email sent |
 | Tick sync | Ticks made signed out merge once, at sign-in. Signing out clears the account's ticks from that browser. Other devices catch up on open or return. Nobody else can see someone's ticks |
 | Privacy | Keep name, email, Google ID only. No picture, tokens, IP or browser. Nobody is shown the creator's email. Editors' emails are shown only to people who can edit that board, and only in its settings |
@@ -69,7 +73,8 @@ web/
                  archive/[archiveSlug] (read-only board)
                  api/auth/[...all], api/threads/[slug]/version, api/ticks/[threadKey]
   components/    Board, TaskCard, Countdown, LiveUpdates, AccountLink, BatchFields,
-                 CreateThreadForm, FindBoard, YourThreads, PaperNote,
+                 CreateThreadForm, YourThreads, PaperNote,
+                 HomeCards (homepage), HomeCard, FindCard, FindBoard (its form),
                  EditMode, TaskForm, ThreadSettings, Sheet (shared panel), use*.ts hooks
   lib/           pure rules:  slug, new-thread, board, look, time, task, task-fields, settings-fields, ticks, tick-sync, poller, backup
                  server only: db, env, auth, threads (loading), create-thread, save-ticks, permissions,

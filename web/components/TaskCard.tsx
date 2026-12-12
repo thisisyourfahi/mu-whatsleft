@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { formatDue } from "@/lib/time";
 import { TASK_TYPE_LABELS, type Task } from "@/lib/task";
 import { Countdown } from "./Countdown";
+import { useFlip } from "./useFlip";
 import { useLineClamp } from "./useLineClamp";
 import { useTapOrDoubleTap } from "./useTapOrDoubleTap";
-
-/** The back flips to the front this long after the last tap or scroll. */
-export const AUTO_FLIP_BACK_MS = 8000;
 
 type Props = {
   task: Pick<Task, "title" | "dueAt" | "type" | "look" | "course" | "description">;
@@ -40,38 +38,11 @@ type Props = {
 export function TaskCard({ task, ticked, onToggleTick, pastDue, onEdit }: Props) {
   const titleRef = useLineClamp<HTMLHeadingElement>();
   const backRef = useRef<HTMLDivElement>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [flipped, setFlipped] = useState(false);
+  const { flipped, flip, restart } = useFlip(backRef);
 
-  const stopTimer = () => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  };
-  const startTimer = () => {
-    stopTimer();
-    timerRef.current = setTimeout(() => setFlipped(false), AUTO_FLIP_BACK_MS);
-  };
-
-  // Start the auto flip-back when flipped; on flipping back, reset the back's
-  // scroll so it starts at the top next time.
-  useEffect(() => {
-    if (flipped) {
-      startTimer();
-    } else {
-      stopTimer();
-      if (backRef.current) backRef.current.scrollTop = 0;
-    }
-    return stopTimer;
-    // startTimer/stopTimer only touch refs and the state setter
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flipped]);
-
-  const flip = () => setFlipped((f) => !f);
   const tick = () => {
     onToggleTick();
-    if (flipped) startTimer(); // ticking the back counts as using it
+    restart(); // ticking the back counts as using it
   };
   const onTap = useTapOrDoubleTap(flip, tick);
 
@@ -143,9 +114,7 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue, onEdit }: Props)
           ref={backRef}
           className="card-face card-back"
           aria-hidden={!isFlipped}
-          onScroll={() => {
-            if (flipped) startTimer();
-          }}
+          onScroll={restart}
         >
           {meta && <p className="card-back-meta">{meta}</p>}
           <p className="card-back-title">{task.title}</p>

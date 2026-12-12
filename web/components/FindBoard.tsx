@@ -11,7 +11,7 @@ import { PaperLink } from "./PaperNote";
 const noUpdates = () => () => {};
 
 /**
- * The homepage's four fields: "Show my board" opens it, and the choice is
+ * The four fields on the back of the homepage's FindCard: "Show my board" opens it, and the choice is
  * remembered on this device for next time.
  */
 export function FindBoard() {
@@ -50,7 +50,9 @@ export function FindBoard() {
       </button>
       <p className="text-center text-sm">
         No board for your batch yet?{" "}
-        <PaperLink href={newThreadHref(fields)}>Create a thread</PaperLink>
+        <span className="whitespace-nowrap">
+          <PaperLink href={newThreadHref(fields)}>Create one</PaperLink>
+        </span>
       </p>
     </form>
   );
