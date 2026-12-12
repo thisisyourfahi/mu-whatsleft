@@ -357,9 +357,10 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [x] **T7.5** Checkpoint 4 changes: the wording, and `app/privacy/page.tsx`. It describes what's saved about people, so whatever changes that has to change the page and its date too.
 
 ### Phase 8: Deploy
-- [ ] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL. (`/cse-60-a-3.3` already has a real owner: T5.3.)
+- [x] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL. (`/cse-60-a-3.3` already has a real owner: T5.3.)
   **Decided (2026-12-13):** the free `….vercel.app` address first, to test on; the link is shared once `mu-whatsleft.com` is attached (T8.3), because ticks of people who aren't signed in stay behind when the address changes. Every push to `main` goes live by itself.
   `web/vercel.json` runs the site in Mumbai (`bom1`), where the database is. A clean clone builds without any settings except `BETTER_AUTH_URL`. In Vercel: Root Directory `web`; settings for Production only, as there's one database and previews would use it; a `BETTER_AUTH_SECRET` of its own.
+  **Live since 2026-12-13** at https://mu-whatsleft.vercel.app (no `www.`: Vercel's free addresses don't have one, and browsers show a certificate error). Checked: every page, our board's 7 tasks, security headers, the preview picture's address, the version check (about 0.2 s), and that "sign in" reaches Google's sign-in page. A setting changed in Vercel only counts after a redeploy.
 - [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); check the App name under Google Auth Platform → Branding says MU What's Left (it said "pawsome" on 2026-12-12); add the homepage and `/privacy` links under Branding; publish the consent screen (until then only listed test users can sign in).
 - [ ] **T8.3** Attach `mu-whatsleft.com` (when bought); verify the Resend domain sender.
 
