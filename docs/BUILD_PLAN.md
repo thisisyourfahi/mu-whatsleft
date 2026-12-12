@@ -358,6 +358,8 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 
 ### Phase 8: Deploy
 - [ ] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL. (`/cse-60-a-3.3` already has a real owner: T5.3.)
+  **Decided (2026-12-13):** the free `….vercel.app` address first, to test on; the link is shared once `mu-whatsleft.com` is attached (T8.3), because ticks of people who aren't signed in stay behind when the address changes. Every push to `main` goes live by itself.
+  `web/vercel.json` runs the site in Mumbai (`bom1`), where the database is. A clean clone builds without any settings except `BETTER_AUTH_URL`. In Vercel: Root Directory `web`; settings for Production only, as there's one database and previews would use it; a `BETTER_AUTH_SECRET` of its own.
 - [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); check the App name under Google Auth Platform → Branding says MU What's Left (it said "pawsome" on 2026-12-12); add the homepage and `/privacy` links under Branding; publish the consent screen (until then only listed test users can sign in).
 - [ ] **T8.3** Attach `mu-whatsleft.com` (when bought); verify the Resend domain sender.
 

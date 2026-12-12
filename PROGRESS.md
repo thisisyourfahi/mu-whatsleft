@@ -43,10 +43,10 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 
 ## Pick up here
 
-1. Everything up to T5.5 is pushed to GitHub (`origin`, a public repository). The homepage redesign, T6.1, T6.3 and Phase 7 (with T7.5) are committed, not pushed. The timer on the homepage's "Tap a card once to flip it" card stays (decided 2026-12-12). Commit and push only when the user asks.
+1. Everything up to T5.5 is pushed to GitHub (`origin`, a public repository). The homepage redesign, T6.1, T6.3 and Phase 7 (with T7.5) were pushed on 2026-12-13, with the Vercel region (`web/vercel.json`). The timer on the homepage's "Tap a card once to flip it" card stays (decided 2026-12-12). Commit and push only when the user asks.
 2. T6.1 is done. The report panel's signed-in wording hasn't been seen with a real account.
 3. T6.3 is done, tested with a throwaway admin but not yet with the user's account. `/admin` works only once the user puts their Google email in `ADMIN_EMAILS` (in `web/.env.local`, then restart the dev server). It isn't set yet, so nobody is an admin.
-4. Checkpoint 4 and T7.5 (its changes) are done. **Next is T8.1** (Vercel): lay out its open choices, then wait for a yes.
+4. Checkpoint 4 and T7.5 (its changes) are done. **T8.1** (Vercel) is under way: the code is pushed, and the user sets up the project in Vercel. Then T8.2 (Google sign-in on the live address).
 5. **T6.2** (emailing reports) comes after going live (checkpoint 4). It needs a Resend key and `ADMIN_EMAILS`. Suggested, not decided: leave the reporter's name out of the email, and send one email per report. Until then, admins have to look at `/admin`.
 
 ## Key decisions
@@ -78,6 +78,7 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 | Left as is | Sign-in: 3 per 10 s from one network. Better Auth's unused addresses stay on. One database for live and testing (checkpoint 4) |
 | Search engines | Only the homepage. Boards and archives ask to be left out, but stay public |
 | Scripts | Only from our own site: `lib/security-headers.ts`. Using anything from another site (a font, a picture, analytics) means allowing it there first |
+| Hosting | Vercel, in Mumbai next to the database. Every push to `main` goes live. First on the free address, shared once the domain is attached |
 | Live updates | Check a version number every 5 s; once a minute when idle; paused when hidden |
 
 ## File structure
