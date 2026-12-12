@@ -10,6 +10,9 @@ coverage/
 .env*
 !.env.example
 
+# database backups (npm run db:backup): they hold people's email addresses
+backups/
+
 # OS / editor
 .DS_Store
 Thumbs.db
