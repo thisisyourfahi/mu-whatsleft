@@ -1,5 +1,5 @@
 import "server-only";
-import type { ObjectId } from "mongodb";
+import { ObjectId } from "mongodb";
 import { io } from "next/cache";
 import { visibleTasks } from "./board";
 import { getDb } from "./db";
@@ -44,6 +44,10 @@ export type ArchiveDoc = Omit<ThreadDoc, "slug" | "version" | "createdAt" | "upd
   originalSlug: string;
   archivedAt: Date;
 };
+
+/** A thread's key from a request → its _id, or null if it can't be one. */
+export const toThreadId = (key: unknown): ObjectId | null =>
+  typeof key === "string" && /^[0-9a-f]{24}$/.test(key) ? new ObjectId(key) : null;
 
 /* ───────────── As shown to visitors ───────────── */
 

@@ -129,6 +129,11 @@ reports {            // index: { status, createdAt }
   status: "open" | "dismissed" | "actioned", createdAt
 }
 
+limits {             // deleted automatically at expiresAt
+  _id,                                  // "edit:<user id>:<minute>"
+  count, expiresAt
+}
+
 // Better Auth manages: user, session, account, verification
 ```
 
@@ -301,7 +306,8 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [x] **T5.1** `lib/permissions.ts`: `roleFor(thread, user)` → `admin | owner | editor | viewer`; `can(role, action)` matching the A1 table.
   *Done when:* tests cover every row of the table.
   Built: `lib/permissions.ts` with the table's own five columns as roles: `visitor | signed-in | editor | creator | admin`. `roleFor(null, user)` gives someone's role on the site as a whole (for `/new` and `/admin`). Editors and admins are matched by email only if Google has verified it (also in "Your threads"); the creator goes by account. With `ADMIN_EMAILS` missing or wrong, nobody is an admin and everything else keeps working.
-- [ ] **T5.2** Task actions: `addTask`, `updateTask`, `deleteTask`, `rerollLook`. Each one: session → role check → zod → write → `version++` → `revalidatePath`. Rate limit 60 edits/min per user.
+- [x] **T5.2** Task actions: `addTask`, `updateTask`, `deleteTask`, `rerollLook`. Each one: session → role check → zod → write → `version++` → `revalidatePath`. Rate limit 60 edits/min per user.
+  Built (server side only; the buttons come in T5.3): `app/[slug]/actions.ts` (`addTaskAction`, `changeTaskAction`, `shuffleLookAction`, `deleteTaskAction`), `lib/edit-tasks.ts` (role check + database), `lib/task-fields.ts` (form rules, shared with the browser), `lib/limits.ts` (counts in the database, because Vercel's servers don't share memory; reusable for T6.1). `refresh()` instead of `revalidatePath`, since nothing is cached on the server. Send only changed fields to `changeTaskAction`, so two editors overwrite each other only on the same field. At most 100 tasks per board; course codes up to 30 characters; a deadline more than a year away is refused as a mistyped year. Past deadlines are accepted: **the form has to ask first** (T5.3).
 - [ ] **T5.3** UI: `EditToggle` (editor+ only), `AddTaskCard` (dashed "+" card, first in the grid), `TaskEditor` panel (name, date, time, course with suggestions, type, description, re-roll span, delete with confirm). In edit mode, a tap opens the editor instead of flipping.
 - [ ] **T5.4** `ThreadSettings` panel: rename, editor list (invite/remove by email; the creator can't be removed), Archive (creator), Delete (creator, typed confirmation). Deleting a thread also deletes everyone's `ticks` for it (same for T6.3).
 - [ ] **T5.5** Archive: `archiveThread` copies the thread to `archives` as `<slug>-<year>` (+ collision suffix) and deletes it from `threads`, in a transaction. `/archive/[archiveSlug]` is a read-only board (no polling, no edit).

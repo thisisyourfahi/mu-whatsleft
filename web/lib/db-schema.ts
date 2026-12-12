@@ -23,6 +23,8 @@ export function databaseName(uri: string): string {
  * Indexes per collection. The unique ones are rules, not just speed-ups:
  * they stop two threads from taking the same URL even when two people press
  * "Create" at the same moment.
+ *
+ * `expireAfterSeconds: 0` lets MongoDB delete each document at its expiresAt.
  */
 export const INDEXES: Readonly<Record<string, IndexDescription[]>> = {
   threads: [
@@ -38,9 +40,10 @@ export const INDEXES: Readonly<Record<string, IndexDescription[]>> = {
   ],
   ticks: [{ key: { userId: 1, threadKey: 1 }, unique: true }],
   reports: [{ key: { status: 1, createdAt: 1 } }],
+  /** How often people did something lately (lib/limits.ts); deleted automatically. */
+  limits: [{ key: { expiresAt: 1 }, expireAfterSeconds: 0 }],
 
   // Better Auth's collections (T4.1); its MongoDB adapter creates no indexes.
-  // `expireAfterSeconds: 0` lets MongoDB delete each document at its expiresAt.
   user: [{ key: { email: 1 }, unique: true }],
   account: [{ key: { providerId: 1, accountId: 1 }, unique: true }, { key: { userId: 1 } }],
   session: [

@@ -8,7 +8,7 @@ describe("what goes in a backup", () => {
     (name) => expect(isBackedUp(name)).toBe(true),
   );
 
-  it.each(["session", "verification", "system.views"])("leaves out %s", (name) =>
+  it.each(["session", "verification", "limits", "system.views"])("leaves out %s", (name) =>
     expect(isBackedUp(name)).toBe(false),
   );
 

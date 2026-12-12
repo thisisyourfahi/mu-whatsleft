@@ -1,8 +1,8 @@
 import "server-only";
-import { ObjectId } from "mongodb";
+import type { ObjectId } from "mongodb";
 import { io } from "next/cache";
 import { getDb } from "./db";
-import type { ArchiveDoc, ThreadDoc } from "./threads";
+import { toThreadId, type ArchiveDoc, type ThreadDoc } from "./threads";
 import type { TickChanges } from "./ticks";
 
 /*
@@ -32,7 +32,8 @@ export async function saveTicks(
   threadKey: string,
   { ticked, unticked }: TickChanges,
 ): Promise<string[] | null> {
-  if (!/^[0-9a-f]{24}$/.test(threadKey)) return null;
+  const threadId = toThreadId(threadKey);
+  if (!threadId) return null;
   await io(); // see lib/threads.ts
   const ticks = getDb().collection<TicksDoc>("ticks");
   const mine = { userId, threadKey };
@@ -42,7 +43,7 @@ export async function saveTicks(
     return (await ticks.findOne(mine, { projection }))?.taskIds ?? [];
   }
 
-  const onBoard = await taskIdsOf(threadKey);
+  const onBoard = await taskIdsOf(threadId);
   if (!onBoard) return null;
 
   // $literal: an ID starting with "$" must not be read as a command.
@@ -69,8 +70,7 @@ export async function saveTicks(
 }
 
 /** Every task of a thread or archive, including those no longer shown. */
-async function taskIdsOf(threadKey: string): Promise<string[] | null> {
-  const _id = new ObjectId(threadKey);
+async function taskIdsOf(_id: ObjectId): Promise<string[] | null> {
   const projection = { "tasks.id": 1 };
   const doc =
     (await getDb().collection<ThreadDoc>("threads").findOne({ _id }, { projection })) ??

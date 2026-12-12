@@ -8,8 +8,11 @@ import { BSON, type Document } from "mongodb";
  * collection added later can't be forgotten.
  */
 
-/** Sign-in sessions and one-time codes: secret, and people just sign in again. */
-const LEFT_OUT: ReadonlySet<string> = new Set(["session", "verification"]);
+/**
+ * Sign-in sessions and one-time codes are secret, and people just sign in
+ * again. Counts for limits are out of date within the hour.
+ */
+const LEFT_OUT: ReadonlySet<string> = new Set(["session", "verification", "limits"]);
 
 /** Google tokens and the like, stored by Better Auth on each account. */
 const SECRET_FIELDS: Readonly<Record<string, readonly string[]>> = {

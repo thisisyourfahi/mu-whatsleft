@@ -1,6 +1,6 @@
 # MU What's Left: progress
 
-As of 12 Dec 2026, after T5.1. Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+As of 12 Dec 2026, after T5.2. Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 One public board per batch and semester (`/cse-60-a-3.3`) showing every pending task as a card on a cork board, in deadline order, with live countdowns. Not a to-do app.
 
@@ -24,12 +24,13 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
   - Checkpoint 3 (edit mode; decisions below)
 - **Phase 5 so far:**
   - T5.1 permissions: `roleFor` and `can`
+  - T5.2 adding, changing, shuffling and deleting tasks (server side; no buttons yet)
 
-334 tests, typecheck, lint and build pass.
+389 tests, typecheck, lint and build pass.
 
-## Current task: T5.2 task actions (proposed, waiting for a yes)
+## Current task: T5.3 edit mode on the board (proposed, waiting for a yes)
 
-Server side only: add, change and delete a task, shuffle a card's size. Each checks the role, then the fields, saves, and does `$inc: { version: 1 }`. Only changed fields are written. At most 60 edits a minute per person.
+The visible part: "Edit board" under the "N left" note (editors only), the dashed "Add a task" card, the task form as one panel, past tasks in edit mode. Decisions are under "Edit mode" below. The form must ask before saving a deadline that has passed, and send only changed fields.
 
 ## Key decisions
 
@@ -46,7 +47,7 @@ Server side only: add, change and delete a task, shuffle a card's size. Each che
 | Edit mode | One panel for the task form (bottom on phones, centered on laptops). Time starts empty with shortcuts. Past deadlines: warn, then allow. Past tasks listed for editors only. Last save wins. Deleting asks first. "Save and add another". Editors are invited by Google email, no email sent |
 | Tick sync | Ticks made signed out merge once, at sign-in. Signing out clears the account's ticks from that browser. Other devices catch up on open or return. Nobody else can see someone's ticks |
 | Privacy | Keep name, email, Google ID only. No picture, tokens, IP or browser. Owner and editor emails never reach a page |
-| Rights | Editors do everything except archive and delete. Max 10 threads per person. Editors and admins count only with an email Google has verified |
+| Rights | Editors do everything except archive and delete. Max 10 threads per person, 100 tasks per thread, 60 edits a minute. Editors and admins count only with an email Google has verified |
 | Live updates | Check a version number every 5 s; once a minute when idle; paused when hidden |
 
 ## File structure
@@ -55,12 +56,13 @@ Server side only: add, change and delete a task, shuffle a card's size. Each che
 docs/            BUILD_PLAN.md (tasks, decisions), OVERVIEW.md (short, for the user)
 backups/         gitignored
 web/
-  app/           page (home), new/ (page + actions), [slug]/, demo/, not-found
+  app/           page (home), new/ (page + actions), [slug]/ (page + actions), demo/, not-found
                  api/auth/[...all], api/threads/[slug]/version, api/ticks/[threadKey]
   components/    Board, TaskCard, Countdown, LiveUpdates, AccountLink, BatchFields,
                  CreateThreadForm, FindBoard, YourThreads, PaperNote, use*.ts hooks
-  lib/           pure rules:  slug, new-thread, board, look, time, task, ticks, tick-sync, poller, backup
-                 server only: db, env, auth, threads (loading), create-thread, save-ticks, permissions
+  lib/           pure rules:  slug, new-thread, board, look, time, task, task-fields, ticks, tick-sync, poller, backup
+                 server only: db, env, auth, threads (loading), create-thread, save-ticks, permissions,
+                              edit-tasks, limits
                  sign-in:     auth-options (rules), auth-client (browser requests)
   scripts/       db-setup, db-seed, db-backup, db-restore (share with-db)
   tests/         Vitest, one file per area
@@ -94,7 +96,7 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 
 ## Next steps
 
-1. **Phase 5**, starting with T5.2: editing tasks on the board, thread settings, archiving. Hand `/cse-60-a-3.3` to the user's account.
+1. **Phase 5**, starting with T5.3: editing tasks on the board, thread settings, archiving. Hand `/cse-60-a-3.3` to the user's account.
 2. **Phase 6:** reports and `/admin`. Needs a Resend key and `ADMIN_EMAILS`.
 3. **Phase 7:** link previews, empty and error pages, clickable links, accessibility, security headers. 🛑 Checkpoint 4.
 4. **Phase 8:** GitHub, Vercel, domain. In Google Cloud: app name "MU What's Left" (it showed "pawsome"), production redirect address, publish the app.
