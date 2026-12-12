@@ -362,7 +362,8 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   `web/vercel.json` runs the site in Mumbai (`bom1`), where the database is. A clean clone builds without any settings except `BETTER_AUTH_URL`. In Vercel: Root Directory `web`; settings for Production only, as there's one database and previews would use it; a `BETTER_AUTH_SECRET` of its own.
   **Live since 2026-12-13** at https://mu-whatsleft.vercel.app (no `www.`: Vercel's free addresses don't have one, and browsers show a certificate error). Checked: every page, our board's 7 tasks, security headers, the preview picture's address, the version check (about 0.2 s), and that "sign in" reaches Google's sign-in page. A setting changed in Vercel only counts after a redeploy.
 - [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); check the App name under Google Auth Platform → Branding says MU What's Left (it said "pawsome" on 2026-12-12); add the homepage and `/privacy` links under Branding; publish the consent screen (until then only listed test users can sign in).
-- [ ] **T8.3** Attach `mu-whatsleft.com` (when bought); verify the Resend domain sender.
+- [ ] **T8.3** (postponed) Attach `mu-whatsleft.com` (when bought); verify the Resend domain sender.
+  **Decided (2026-12-13):** no domain for now; `mu-whatsleft.vercel.app` is the address to share. When switching later: attach the domain, with `www.` and the old address redirecting to it; change `BETTER_AUTH_URL` and redeploy; add the new redirect address in Google and change the links under Branding. Nothing in the code has the address in it. Everyone has to sign in again, and ticks of people who aren't signed in stay behind on the old address.
 
 ---
 
