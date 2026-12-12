@@ -200,7 +200,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [x] **T2.4** Card grid + card style: the board grid (3 / 5 / 8 columns, ~56 px rows, strict order with no dense packing) and the card frame (rectangle, pinned shadow, color by type, tilt, `grid-column: span N` / `grid-row: span N`, container queries so text scales).
   *Done when:* the longest allowed title + countdown fit without clipping on the smallest card (1 column × 3 rows) at 375 px and 1280 px wide.
   Built as `.card-grid` / `.card` in `globals.css`, `components/Card.tsx` (front side), `components/useLineClamp.ts` (cuts a too-long title with "…" after the lines that fit), shared types in `lib/task.ts`. Long titles are cut only on the narrowest phone cards; the full title goes on the back (T2.6). Temporary sample board: `components/TempCardGrid.tsx` on the home page.
-- [x] **T2.5** `lib/look.ts`: random `{colSpan (1–3), rowSpan (2–5; ≥3 when colSpan is 1), tilt (±1–2°)}` that avoids repeating any span used by the thread's last 3 tasks. `pickLook(recent, random?)`: the 11 sizes in `SPANS` are equally likely; tilt rounded to 0.1°; `recent` is in creation order.
+- [x] **T2.5** `lib/look.ts`: random `{colSpan (1–3), rowSpan (2–5; ≥3 when colSpan is 1), tilt (±1–2°)}` that avoids repeating any span used by the thread's last 3 tasks. `pickLook(recent, random?)`: the 11 sizes in `SPANS` are equally likely (changed in T2.10: narrow cards more likely); tilt rounded to 0.1°; `recent` is in creation order.
   *Done when:* tests pass.
 - [x] **T2.6** `TaskCard.tsx`: front/back with a CSS 3D flip (`rotateY`; a fade under reduced motion). The whole card flips in place. Auto flip back after 8 s.
   Back: course · type, full title, description, due date; it **scrolls inside the card** when the text doesn't fit (your choice). The 8 s timer restarts on every scroll of the back; the back resets to the top when it flips back. Several cards can be flipped at once. For now a single tap (or Enter) flips; T2.7 adds tap vs double-tap. `Card.tsx` was renamed to `TaskCard.tsx`.
@@ -228,11 +228,13 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   | Clickable links in descriptions | Build in Phase 7 (added to T7.2) |
   | Still to do by you | Real-phone check of finger double-tap and swiping a card's back |
 
-- [ ] **T2.10** Checkpoint 1 changes:
+- [x] **T2.10** Checkpoint 1 changes:
   1. `globals.css`: earthy type colors + `--danger: #a3161f`; check every color pair ≥ 4.5:1.
   2. "Time's up" look: `data-past-due` on the card → grey face (full strength) + tilted "TIME'S UP" stamp (Courier Prime); must stay distinct from ticked; reduced-motion safe.
   3. `lib/look.ts`: weighted widths (45/35/20), rows equal within a width, last-3 rule kept; update tests (bounds, no-repeat, observed weights within tolerance). The /demo layout will change (same seed, new odds).
   4. Check at 375 / 768 / 1280 px; lint, tests, build.
+
+  Built: past-deadline grey is `--past-due: #cfcdc9`, on both faces; `Board` passes `pastDue` to `TaskCard`. The stamp (`.stamp` in `Countdown.tsx`) replaces the "Time's up" text in the countdown's place and fits all 11 sizes down to 320 px wide. Past deadline *and* ticked: stamp plus the normal ticked look. `pickLook` picks the width first (`WIDTH_ODDS`), then the rows, so real shares stay within 3 points of 45/35/20 despite the last-3 rule. `tests/contrast.test.ts` reads the colors from `globals.css` and fails if card text or the red drops below 4.5:1 on any card color.
 
 ### Phase 3: Database + real boards
 - [ ] **T3.1** `lib/db.ts`: cached `MongoClient` (on `globalThis` in dev); `ensureIndexes()` for all collections.

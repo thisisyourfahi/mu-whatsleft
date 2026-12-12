@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AVOID_LAST, pickLook, SPANS, type Span } from "@/lib/look";
+import { AVOID_LAST, pickLook, SPANS, WIDTH_ODDS, type Span } from "@/lib/look";
 import { seededRandom as seeded } from "@/lib/random";
 
 const key = (s: Span) => `${s.colSpan}x${s.rowSpan}`;
@@ -56,20 +56,46 @@ describe("pickLook", () => {
     expect(key(look)).toBe("1x3");
   });
 
-  it("picks every size about equally often", () => {
+  it("has width odds that add up to 100%", () => {
+    expect(WIDTH_ODDS[1] + WIDTH_ODDS[2] + WIDTH_ODDS[3]).toBeCloseTo(1);
+  });
+
+  it("picks widths by the odds, and rows evenly within a width", () => {
     const random = seeded(7);
     const counts = new Map<string, number>();
-    const n = 22000;
+    const n = 40000;
     for (let i = 0; i < n; i++) {
       const k = key(pickLook([], random));
       counts.set(k, (counts.get(k) ?? 0) + 1);
     }
     expect(counts.size).toBe(11);
-    for (const c of counts.values()) {
-      // expected 2000 each; allow ±10%
-      expect(c).toBeGreaterThan(1800);
-      expect(c).toBeLessThan(2200);
+    for (const s of SPANS) {
+      const sizesOfThisWidth = SPANS.filter((o) => o.colSpan === s.colSpan).length;
+      const expected = (n * WIDTH_ODDS[s.colSpan]) / sizesOfThisWidth;
+      const ratio = counts.get(key(s))! / expected;
+      expect(ratio, key(s)).toBeGreaterThan(0.9);
+      expect(ratio, key(s)).toBeLessThan(1.1);
     }
+  });
+
+  it("stays close to the odds in a real thread, where the last 3 sizes are skipped", () => {
+    const random = seeded(11);
+    const thread: Span[] = [];
+    for (let i = 0; i < 20000; i++) thread.push(pickLook(thread.slice(-AVOID_LAST), random));
+    for (const w of [1, 2, 3] as const) {
+      const share = thread.filter((s) => s.colSpan === w).length / thread.length;
+      expect(Math.abs(share - WIDTH_ODDS[w]), `${w} columns: ${share}`).toBeLessThan(0.03);
+    }
+  });
+
+  it("picks another width when every 1-column size was just used", () => {
+    const recent: Span[] = [
+      { colSpan: 1, rowSpan: 3 },
+      { colSpan: 1, rowSpan: 4 },
+      { colSpan: 1, rowSpan: 5 },
+    ];
+    const random = seeded(3);
+    for (let i = 0; i < 500; i++) expect(pickLook(recent, random).colSpan).not.toBe(1);
   });
 
   it("tilts both ways about equally often", () => {

@@ -9,7 +9,8 @@ type Props = {
 };
 
 /**
- * Live countdown: "3d 04h 12m 09s", red under 24 h, "Time's up" once past.
+ * Live countdown: "3d 04h 12m 09s", red under 24 h, a "Time's up" stamp once
+ * past.
  *
  * - Reads the shared clock (useNow), so it ticks with every other countdown.
  * - On the server and during hydration the clock is null: we render an
@@ -32,8 +33,8 @@ export function Countdown({ dueAt, className = "" }: Props) {
 
   if (isPastDue(dueAt, now)) {
     return (
-      <span role="timer" className={`${className} font-bold`}>
-        Time&rsquo;s up
+      <span role="timer" className={className}>
+        <span className="stamp">Time&rsquo;s up</span>
       </span>
     );
   }

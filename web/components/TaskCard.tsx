@@ -16,6 +16,8 @@ type Props = {
   ticked: boolean;
   /** Called on double-tap / Space: the board flips `ticked`. */
   onToggleTick: () => void;
+  /** Deadline reached: the card turns grey (the board has the clock). */
+  pastDue: boolean;
 };
 
 /**
@@ -26,10 +28,12 @@ type Props = {
  *   The back scrolls when its text doesn't fit.
  * - Double-tap (or mouse double-click): tick / untick, on either side.
  * - Keyboard: Enter flips, Space ticks.
+ * - Past its deadline: plain grey on both sides, with a "Time's up" stamp
+ *   where the countdown was.
  *
  * Must be placed inside a `.card-grid` list.
  */
-export function TaskCard({ task, ticked, onToggleTick }: Props) {
+export function TaskCard({ task, ticked, onToggleTick, pastDue }: Props) {
   const titleRef = useLineClamp<HTMLHeadingElement>();
   const backRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -102,6 +106,7 @@ export function TaskCard({ task, ticked, onToggleTick }: Props) {
       data-type={task.type ?? "none"}
       data-flipped={flipped}
       data-ticked={ticked}
+      data-past-due={pastDue}
     >
       <div
         className="card-inner"

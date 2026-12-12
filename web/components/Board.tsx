@@ -2,6 +2,7 @@
 
 import { countLeft, visibleTasks } from "@/lib/board";
 import type { Task } from "@/lib/task";
+import { isPastDue } from "@/lib/time";
 import { TaskCard } from "./TaskCard";
 import { useNow } from "./useNow";
 import { useTicks } from "./useTicks";
@@ -54,6 +55,7 @@ export function Board({ threadKey, title, tasks }: Props) {
             task={task}
             ticked={ticked.has(task.id)}
             onToggleTick={() => toggle(task.id)}
+            pastDue={now !== null && isPastDue(task.dueAt, now)}
           />
         ))}
       </ol>
