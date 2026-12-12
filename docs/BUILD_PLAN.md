@@ -240,7 +240,8 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [x] **T3.1** `lib/db.ts`: cached `MongoClient` (on `globalThis` in dev); `ensureIndexes()` for all collections.
   Built: `lib/db.ts` (`getMongoClient`, `getDb`; connects on first use, so `/demo` needs no database), `lib/db-schema.ts` (database name, `INDEXES`, `ensureIndexes`; usable from scripts), `npm run db:setup` (`scripts/db-setup.mts`: checks the connection and creates missing indexes; run once per database, safe to repeat).
   Checked on the real Atlas database: connects, indexes created, a duplicate slug is refused (error 11000), transactions work (needed for T5.5).
-- [ ] **T3.2** `lib/threads.ts`: types + `getThreadBySlug` (drops expired tasks, sorts by `dueAt`, strips `editorEmails` for non-editors), `getArchive`, `latestArchiveFor(originalSlug)`. `scripts/seed.ts` inserts `60a-3.1`.
+- [x] **T3.2** `lib/threads.ts`: types + `getThreadBySlug` (drops expired tasks, sorts by `dueAt`, strips `editorEmails` for non-editors), `getArchive`, `latestArchiveFor(originalSlug)`. `scripts/seed.ts` inserts `60a-3.1`.
+  Built: all loaders return public data only (no owner, editor emails or `createdBy`, for anyone); edit mode gets its own loader in Phase 5. `getArchive` keeps every task, however old, and an archive keeps its thread's `_id` so ticks still match; the board itself still hides tasks > 24 h past due, so T5.5 must turn that off for archives. Sample thread: `npm run db:seed` (add or refresh) and `npm run db:seed:remove` (`scripts/db-seed.mts`); it never touches a thread with a real owner.
 - [ ] **T3.3** `/[slug]/page.tsx`: lowercase redirect, renders the Board with real data. `not-found.tsx` shows the archived notice if `latestArchiveFor` finds one, else "Nobody has made /60a yet. Create it?".
 - [ ] **T3.4** `/api/threads/[slug]/version` + `usePolling`: every 5 s while visible, fetch the version; if it changed, `router.refresh()`. Pause when hidden; refetch on focus.
 - [ ] **T3.5** `scripts/backup.ts`: JSON export of `threads`, `archives`, `ticks`, `reports` (run manually or weekly).
@@ -276,7 +277,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - 🛑 **Checkpoint 4**: full review before going live.
 
 ### Phase 8: Deploy
-- [ ] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL.
+- [ ] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL. Before launch, run `npm run db:seed:remove` so the sample doesn't occupy `/60a-3.1`.
 - [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); publish the consent screen.
 - [ ] **T8.3** Attach `mu-whatsleft.com` (when bought); verify the Resend domain sender.
 

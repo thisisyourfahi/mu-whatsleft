@@ -1,0 +1,129 @@
+import "server-only";
+import type { ObjectId } from "mongodb";
+import { visibleTasks } from "./board";
+import { getDb } from "./db";
+import type { Task } from "./task";
+
+/*
+ * Loading threads for visitors.
+ *
+ * Privacy rule: everything exported here returns only what any visitor may
+ * see. Owner, editors' emails and who added a task stay in this file: they're
+ * left out of the query, and the result is built field by field, so a field
+ * added to the database later can't leak onto a page by accident.
+ */
+
+/* ───────────── As stored ───────────── */
+
+export type TaskDoc = Task & { createdBy: string; createdAt: Date; updatedAt: Date };
+
+export type ThreadDoc = {
+  _id: ObjectId;
+  slug: string;
+  title?: string;
+  ownerId: string;
+  editorEmails: string[];
+  tasks: TaskDoc[];
+  /** +1 on every change; open boards poll it (T3.4). */
+  version: number;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/** An archive keeps its thread's _id, so visitors' ticks still match. */
+export type ArchiveDoc = Omit<ThreadDoc, "slug" | "version" | "createdAt" | "updatedAt"> & {
+  archiveSlug: string;
+  originalSlug: string;
+  archivedAt: Date;
+};
+
+/* ───────────── As shown to visitors ───────────── */
+
+export type PublicThread = {
+  /** Stable ID for this thread's ticks; survives renaming and archiving. */
+  key: string;
+  slug: string;
+  title?: string;
+  version: number;
+  tasks: Task[];
+};
+
+export type PublicArchive = {
+  key: string;
+  archiveSlug: string;
+  originalSlug: string;
+  title?: string;
+  archivedAt: Date;
+  tasks: Task[];
+};
+
+const PRIVATE_FIELDS = { ownerId: 0, editorEmails: 0, "tasks.createdBy": 0 } as const;
+
+type Stored<T> = Omit<T, "ownerId" | "editorEmails">;
+
+// `?? undefined`: MongoDB stores a missing optional value as null.
+const toPublicTask = (t: Task): Task => ({
+  id: t.id,
+  title: t.title,
+  dueAt: t.dueAt,
+  course: t.course ?? undefined,
+  type: t.type ?? undefined,
+  description: t.description ?? undefined,
+  look: { colSpan: t.look.colSpan, rowSpan: t.look.rowSpan, tilt: t.look.tilt },
+});
+
+/**
+ * One thread for its board, or null if there's none at this address. Tasks
+ * are in deadline order, without those more than 24 h past due. `slug` must
+ * already be lowercase.
+ */
+export async function getThreadBySlug(slug: string): Promise<PublicThread | null> {
+  const doc = await getDb()
+    .collection<ThreadDoc>("threads")
+    .findOne<Stored<ThreadDoc>>({ slug }, { projection: PRIVATE_FIELDS });
+  if (!doc) return null;
+  return {
+    key: doc._id.toHexString(),
+    slug: doc.slug,
+    title: doc.title ?? undefined,
+    version: doc.version,
+    tasks: visibleTasks(doc.tasks, new Date()).map(toPublicTask),
+  };
+}
+
+/**
+ * One archived board, or null. Keeps every task, however old: it's the record
+ * of a finished semester, so hiding past tasks would leave it empty.
+ */
+export async function getArchive(archiveSlug: string): Promise<PublicArchive | null> {
+  const doc = await getDb()
+    .collection<ArchiveDoc>("archives")
+    .findOne<Stored<ArchiveDoc>>({ archiveSlug }, { projection: PRIVATE_FIELDS });
+  if (!doc) return null;
+  return {
+    key: doc._id.toHexString(),
+    archiveSlug: doc.archiveSlug,
+    originalSlug: doc.originalSlug,
+    title: doc.title ?? undefined,
+    archivedAt: doc.archivedAt,
+    tasks: visibleTasks(doc.tasks, null).map(toPublicTask),
+  };
+}
+
+/** The newest archive of the thread that used to live at `originalSlug`, or null. */
+export async function latestArchiveFor(
+  originalSlug: string,
+): Promise<Pick<PublicArchive, "archiveSlug" | "title" | "archivedAt"> | null> {
+  const doc = await getDb()
+    .collection<ArchiveDoc>("archives")
+    .findOne<Pick<ArchiveDoc, "archiveSlug" | "title" | "archivedAt">>(
+      { originalSlug },
+      { projection: { _id: 0, archiveSlug: 1, title: 1, archivedAt: 1 }, sort: { archivedAt: -1 } },
+    );
+  if (!doc) return null;
+  return {
+    archiveSlug: doc.archiveSlug,
+    title: doc.title ?? undefined,
+    archivedAt: doc.archivedAt,
+  };
+}
