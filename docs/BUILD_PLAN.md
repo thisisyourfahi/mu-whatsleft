@@ -177,9 +177,9 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 ## A5. Tasks
 
 ### Phase 0: Accounts (you, guided by me)
-- [ ] **T0.1 MongoDB Atlas**: free M0 cluster, DB user, network access `0.0.0.0/0`.
+- [x] **T0.1 MongoDB Atlas**: free M0 cluster, DB user, network access `0.0.0.0/0`.
   *Done when:* connection string is in `.env.local`.
-- [ ] **T0.2 Google OAuth**: consent screen (External), Web client, redirect `http://localhost:3000/api/auth/callback/google`.
+- [x] **T0.2 Google OAuth**: consent screen (External), Web client, redirect `http://localhost:3000/api/auth/callback/google`.
   *Done when:* client ID/secret are in `.env.local`.
 - [ ] **T0.3 Resend**: account + API key (sandbox sender is fine until the domain exists).
   *Done when:* key is in `.env.local`.
@@ -237,7 +237,9 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   Built: past-deadline grey is `--past-due: #cfcdc9`, on both faces; `Board` passes `pastDue` to `TaskCard`. The stamp (`.stamp` in `Countdown.tsx`) replaces the "Time's up" text in the countdown's place and fits all 11 sizes down to 320 px wide. Past deadline *and* ticked: stamp plus the normal ticked look. `pickLook` picks the width first (`WIDTH_ODDS`), then the rows, so real shares stay within 3 points of 45/35/20 despite the last-3 rule. `tests/contrast.test.ts` reads the colors from `globals.css` and fails if card text or the red drops below 4.5:1 on any card color.
 
 ### Phase 3: Database + real boards
-- [ ] **T3.1** `lib/db.ts`: cached `MongoClient` (on `globalThis` in dev); `ensureIndexes()` for all collections.
+- [x] **T3.1** `lib/db.ts`: cached `MongoClient` (on `globalThis` in dev); `ensureIndexes()` for all collections.
+  Built: `lib/db.ts` (`getMongoClient`, `getDb`; connects on first use, so `/demo` needs no database), `lib/db-schema.ts` (database name, `INDEXES`, `ensureIndexes`; usable from scripts), `npm run db:setup` (`scripts/db-setup.mts`: checks the connection and creates missing indexes; run once per database, safe to repeat).
+  Checked on the real Atlas database: connects, indexes created, a duplicate slug is refused (error 11000), transactions work (needed for T5.5).
 - [ ] **T3.2** `lib/threads.ts`: types + `getThreadBySlug` (drops expired tasks, sorts by `dueAt`, strips `editorEmails` for non-editors), `getArchive`, `latestArchiveFor(originalSlug)`. `scripts/seed.ts` inserts `60a-3.1`.
 - [ ] **T3.3** `/[slug]/page.tsx`: lowercase redirect, renders the Board with real data. `not-found.tsx` shows the archived notice if `latestArchiveFor` finds one, else "Nobody has made /60a yet. Create it?".
 - [ ] **T3.4** `/api/threads/[slug]/version` + `usePolling`: every 5 s while visible, fetch the version; if it changed, `router.refresh()`. Pause when hidden; refetch on focus.
