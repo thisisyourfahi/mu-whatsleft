@@ -25,7 +25,7 @@ export function databaseName(uri: string): string {
  * "Create" at the same moment.
  */
 export const INDEXES: Readonly<Record<string, IndexDescription[]>> = {
-  threads: [{ key: { slug: 1 }, unique: true }],
+  threads: [{ key: { slug: 1 }, unique: true }, { key: { ownerId: 1 } }],
   archives: [{ key: { archiveSlug: 1 }, unique: true }, { key: { originalSlug: 1 } }],
   ticks: [{ key: { userId: 1, threadKey: 1 }, unique: true }],
   reports: [{ key: { status: 1, createdAt: 1 } }],

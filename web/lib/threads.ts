@@ -50,6 +50,8 @@ export type PublicThread = {
   slug: string;
   title?: string;
   version: number;
+  /** Nobody has added a task yet (as opposed to all of them being over). */
+  isNew: boolean;
   tasks: Task[];
 };
 
@@ -93,6 +95,7 @@ export async function getThreadBySlug(slug: string): Promise<PublicThread | null
     slug: doc.slug,
     title: doc.title ?? undefined,
     version: doc.version,
+    isNew: doc.tasks.length === 0,
     tasks: visibleTasks(doc.tasks, new Date()).map(toPublicTask),
   };
 }

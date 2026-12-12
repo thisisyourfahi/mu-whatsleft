@@ -11,6 +11,15 @@ export function PaperNote({ title, children }: { title: string; children?: React
   );
 }
 
+/** A link that looks like the main button of a page. */
+export function PaperButton({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="rounded-note bg-ink px-6 py-3 font-bold text-paper">
+      {children}
+    </Link>
+  );
+}
+
 export function PaperLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link href={href} className="font-bold underline decoration-2 underline-offset-4">

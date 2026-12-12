@@ -14,6 +14,8 @@ type Props = {
   /** Shown in the header, e.g. "60A · 3.1". */
   title: string;
   tasks: readonly Task[];
+  /** Shown instead of cards when there are none. */
+  emptyNote?: string;
   /** Small print under the cards: the sign-in link (and "report" from T6.1). */
   footer?: ReactNode;
 };
@@ -28,7 +30,7 @@ type Props = {
  *   browser, which the server can't see, so the count starts at the full
  *   number and drops to the real one right after the page loads.
  */
-export function Board({ threadKey, title, tasks, footer }: Props) {
+export function Board({ threadKey, title, tasks, emptyNote, footer }: Props) {
   const now = useNow();
   const shown = visibleTasks(tasks, now);
   const { ticked, toggle } = useTicks(
@@ -63,7 +65,11 @@ export function Board({ threadKey, title, tasks, footer }: Props) {
         ))}
       </ol>
 
-      {footer && <footer className="mt-auto pt-16 text-sm">{footer}</footer>}
+      {shown.length === 0 && emptyNote && (
+        <p className="rounded-note bg-paper px-6 py-4 text-lg shadow-pinned">{emptyNote}</p>
+      )}
+
+      {footer &&<footer className="mt-auto pt-16 text-sm">{footer}</footer>}
     </div>
   );
 }

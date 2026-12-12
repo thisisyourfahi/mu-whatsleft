@@ -70,7 +70,7 @@ describe("getThreadBySlug", () => {
     findOne.mockResolvedValue({ ...threadDoc, addedLater: "also-private" });
     const thread = await getThreadBySlug("cse-60-a-3.3");
     expect(JSON.stringify(thread)).not.toMatch(/secret|private|createdBy|ownerId|editorEmails/);
-    expect(Object.keys(thread!).sort()).toEqual(["key", "slug", "tasks", "title", "version"]);
+    expect(Object.keys(thread!).sort()).toEqual(["isNew", "key", "slug", "tasks", "title", "version"]);
   });
 
   it("doesn't even ask the database for them", async () => {
@@ -93,6 +93,13 @@ describe("getThreadBySlug", () => {
     });
     const soon = tasks.find((t) => t.id === "soon")!;
     expect([soon.course, soon.type, soon.description]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("tells a brand-new thread from one whose tasks are all over", async () => {
+    findOne.mockResolvedValue({ ...threadDoc, tasks: [] });
+    expect(await getThreadBySlug("cse-60-a-3.3")).toMatchObject({ isNew: true, tasks: [] });
+    findOne.mockResolvedValue({ ...threadDoc, tasks: [task("gone", -25)] });
+    expect(await getThreadBySlug("cse-60-a-3.3")).toMatchObject({ isNew: false, tasks: [] });
   });
 
   it("returns null when there's no such thread", async () => {

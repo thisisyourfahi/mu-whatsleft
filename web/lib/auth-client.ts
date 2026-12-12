@@ -14,13 +14,19 @@ const post = (path: string, body: object) =>
 /** Added to the address when Google sends someone back without signing in. */
 export const FAILED_PARAM = "signin";
 
-/** Go to Google, and come back to this page. Throws if that can't even start. */
-export async function signInWithGoogle(): Promise<void> {
-  const here = window.location.pathname;
+/** `path` with the "didn't sign in" marker added. */
+export const failedHref = (path: string) =>
+  `${path}${path.includes("?") ? "&" : "?"}${FAILED_PARAM}=failed`;
+
+/**
+ * Go to Google, then to `returnTo` (a path on this site; by default this
+ * page). Throws if that can't even start.
+ */
+export async function signInWithGoogle(returnTo = window.location.pathname): Promise<void> {
   const response = await post("/sign-in/social", {
     provider: "google",
-    callbackURL: here,
-    errorCallbackURL: `${here}?${FAILED_PARAM}=failed`,
+    callbackURL: returnTo,
+    errorCallbackURL: failedHref(returnTo),
   });
   const { url } = (await response.json()) as { url?: string };
   if (!response.ok || !url) throw new Error("Sign-in couldn't start");

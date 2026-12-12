@@ -4,9 +4,10 @@ import { cache, Suspense } from "react";
 import { AccountLink } from "@/components/AccountLink";
 import { Board } from "@/components/Board";
 import { LiveUpdates } from "@/components/LiveUpdates";
-import { PaperLink, PaperNote } from "@/components/PaperNote";
+import { PaperButton, PaperLink, PaperNote } from "@/components/PaperNote";
 import { getCurrentUser } from "@/lib/auth";
-import { isValidSlug, threadTitle } from "@/lib/slug";
+import { newThreadHref } from "@/lib/new-thread";
+import { isValidSlug, parseSlug, threadTitle } from "@/lib/slug";
 import { getThreadBySlug, latestArchiveFor } from "@/lib/threads";
 
 // The tab title and the page both need the thread; this asks the database once.
@@ -51,6 +52,7 @@ async function Thread({ slug: typed }: { slug: string }) {
         threadKey={thread.key}
         title={threadTitle(thread)}
         tasks={thread.tasks}
+        emptyNote={thread.isNew ? "No tasks yet." : undefined}
         // On its own, so the board never waits for the sign-in check.
         footer={
           <Suspense fallback={null}>
@@ -83,8 +85,8 @@ async function NoThread({ slug }: { slug: string }) {
   }
   return (
     <PaperNote title={`Nobody has made /${slug} yet`}>
-      {/* T4.3 replaces this line with a "Create it" button. */}
-      <p>Creating threads is coming soon.</p>
+      <p>Is this your batch? Make the board and share the link.</p>
+      <PaperButton href={newThreadHref(parseSlug(slug) ?? {})}>Create it</PaperButton>
       <PaperLink href="/">Go to the homepage</PaperLink>
     </PaperNote>
   );
