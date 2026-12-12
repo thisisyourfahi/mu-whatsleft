@@ -1,0 +1,107 @@
+# MU What's Left: progress
+
+As of 12 Dec 2026, commit `639549f`. Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+
+One public board per batch and semester (`/cse-60-a-3.3`) showing every pending task as a card on a cork board, in deadline order, with live countdowns. Not a to-do app.
+
+## How we work
+
+1. Lay out one task and its open choices, then **wait for a yes** before writing code.
+2. Build and test it. **Don't commit.** Report the changed files; the user reviews in VS Code.
+3. Commit only when asked, then lay out the next task. Stop at each 🛑 checkpoint.
+
+## Done
+
+- **Phase 1:** Next.js app in `web/`, Vitest, lazy env checks, cork layout, Courier Prime.
+- **Phase 2:** card grid, flip, countdown, tap/double-tap, ticks in the browser, `/demo`. Checkpoint 1.
+- **Phase 3:** MongoDB Atlas, thread page with real data, live updates, backups. Checkpoint 2 (addresses, homepage text).
+- **Phase 4 so far:**
+  - T4.1 Google sign-in, confirmed with a real account
+  - T4.2 address rules (done in T3.6)
+  - T4.3 `/new`, creating threads
+  - T4.4 homepage: find your board (four fields, remembered on the device), "Create a thread", "Your threads"
+
+251 tests, typecheck, lint and build pass.
+
+## Current task: T4.5 tick sync (proposed, waiting for a yes)
+
+- Signed in: ticks are saved to the account (`ticks` collection: `userId`, `threadKey`, `taskIds`; unique on user + thread).
+- Ticks made before signing in are merged into the account's.
+- Ticking stays instant; if saving fails, the tick stays on the device and is sent later.
+- Signed out: unchanged, this browser only.
+- The footer link says "sign in to sync ticks" again.
+- Ticks are private, even from a thread's creator. The server takes the user from the session, never from the request.
+
+Open details to confirm:
+1. Merge **once per device**, or unticked tasks would come back.
+2. Signing out removes the account's ticks from that browser (shared lab computers).
+3. Other devices catch up on opening or returning to the board, not every 5 s.
+
+## Key decisions
+
+| Topic | Decision |
+|---|---|
+| Address | Always `department-batch-section-semester`, fixed once created, first come first served. Only capitals are corrected |
+| Departments | cse swe eee ds bba law eng eco; semesters 1.1 to 4.3 |
+| Cards | Rectangles only, 1–3 columns × 2–5 rows, saved per task; narrow ones likelier (45/35/20%). Strict deadline order, gaps allowed. Grid 3/5/8 columns |
+| Colors | By task type, earthy palette; countdown red `#a3161f` under 24 h. Text contrast ≥ 4.5:1 |
+| Gestures | Tap flips (back after 8 s), double-tap ticks. Enter / Space on a keyboard. No hint |
+| Past deadline | Grey card + "TIME'S UP" stamp for 24 h, then hidden. Archives keep every task |
+| Times | Bangladesh time, stored in UTC; a time is always required |
+| Viewing | Always public, no account. A sign-in problem must never block a board |
+| Privacy | Keep name, email, Google ID only. No picture, tokens, IP or browser. Owner and editor emails never reach a page |
+| Rights | Editors do everything except archive and delete. Max 10 threads per person |
+| Live updates | Check a version number every 5 s; once a minute when idle; paused when hidden |
+
+## File structure
+
+```
+docs/            BUILD_PLAN.md (tasks, decisions), OVERVIEW.md (short, for the user)
+backups/         gitignored
+web/
+  app/           page (home), new/ (page + actions), [slug]/, demo/, not-found
+                 api/auth/[...all], api/threads/[slug]/version
+  components/    Board, TaskCard, Countdown, LiveUpdates, AccountLink, BatchFields,
+                 CreateThreadForm, FindBoard, YourThreads, PaperNote, use*.ts hooks
+  lib/           pure rules:  slug, new-thread, board, look, time, task, ticks, poller, backup
+                 server only: db, env, auth, threads (loading), create-thread
+                 sign-in:     auth-options (rules), auth-client (browser requests)
+  scripts/       db-setup, db-seed, db-backup, db-restore (share with-db)
+  tests/         Vitest, one file per area
+```
+
+Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after changing indexes), `db:seed`, `db:backup`, `db:restore [apply]`.
+
+## Gotchas
+
+**Next.js 16**
+- It differs from older versions: read `web/node_modules/next/dist/docs/` before using an API.
+- Call `await io()` before any database query or clock read; put request-time parts in `<Suspense>`.
+- Dev and build use `--webpack`; Turbopack didn't reload Tailwind changes.
+- Streamed pages redirect and show "not found" with status 200. That's expected.
+
+**Data**
+- Every write to a thread must `$inc: { version: 1 }`, or open boards won't notice.
+- Files used by `scripts/` can't import `server-only` code, except as types.
+- Ticks are keyed by the thread's `_id`, so moving or archiving must keep it.
+- There's one database, used for real data. Tests on it must clean up after themselves.
+- `.env.local` is secret: check its format without printing values. Next.js and Node parse it differently.
+
+**Testing**
+- A hidden browser pane doesn't paint, so streamed content looks missing: take a screenshot first.
+- For a test person, use `http://selftest.localhost:3005` with a production build; cookies on `localhost` are shared across ports with the user's own sign-in.
+- Windows PowerShell 5.1: commit with `git commit -F <file>`; `Invoke-WebRequest` drops Cookie headers.
+
+**Our board**
+- `/cse-60-a-3.3` holds the batch's real tasks, owned by the seed script. **Times are guesses** (CTs 10:00 AM, rest 11:59 PM; web project's date too), so it's not ready to share.
+- New threads can't get tasks until T5.3.
+
+## Next steps
+
+1. **T4.5**, then 🛑 **checkpoint 3**: design edit mode together.
+2. **Phase 5:** permissions, editing tasks on the board, thread settings, archiving. Hand `/cse-60-a-3.3` to the user's account.
+3. **Phase 6:** reports and `/admin`. Needs a Resend key and `ADMIN_EMAILS`.
+4. **Phase 7:** link previews, empty and error pages, clickable links, accessibility, security headers. 🛑 Checkpoint 4.
+5. **Phase 8:** GitHub, Vercel, domain. In Google Cloud: app name "MU What's Left" (it showed "pawsome"), production redirect address, publish the app.
+
+**Waiting on the user:** real task times, CT syllabus, codes for AI Lab and Web; trying double-tap and swiping a card's back on a real phone.
