@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Suspense } from "react";
-import { AccountLink } from "@/components/AccountLink";
+import { Account } from "@/components/Account";
 import { Board } from "@/components/Board";
 import { LiveUpdates } from "@/components/LiveUpdates";
 import { PaperButton, PaperLink, PaperNote } from "@/components/PaperNote";
-import { getCurrentUser } from "@/lib/auth";
 import { newThreadHref } from "@/lib/new-thread";
 import { isValidSlug, parseSlug, threadTitle } from "@/lib/slug";
 import { getThreadBySlug, latestArchiveFor } from "@/lib/threads";
@@ -53,21 +52,21 @@ async function Thread({ slug: typed }: { slug: string }) {
         title={threadTitle(thread)}
         tasks={thread.tasks}
         emptyNote={thread.isNew ? "No tasks yet." : undefined}
-        // On its own, so the board never waits for the sign-in check.
         footer={
-          <Suspense fallback={null}>
-            <Account />
-          </Suspense>
+          <div className="flex flex-col items-center gap-3">
+            {/* On its own, so the board never waits for the sign-in check. */}
+            <Suspense fallback={null}>
+              <Account />
+            </Suspense>
+            <p className="rounded-note bg-paper/80 px-3 py-1">
+              <PaperLink href="/">MU What&rsquo;s Left</PaperLink>
+            </p>
+          </div>
         }
       />
       <LiveUpdates slug={slug} threadKey={thread.key} version={thread.version} />
     </>
   );
-}
-
-async function Account() {
-  const user = await getCurrentUser();
-  return <AccountLink name={user?.name ?? null} />;
 }
 
 /** Nothing at this address now: it was archived, or nobody has made it yet. */

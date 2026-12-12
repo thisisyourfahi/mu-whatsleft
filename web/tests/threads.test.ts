@@ -1,15 +1,25 @@
 import { ObjectId } from "mongodb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getArchive, getThreadBySlug, getThreadVersion, latestArchiveFor } from "@/lib/threads";
+import {
+  getArchive,
+  getThreadBySlug,
+  getThreadsOf,
+  getThreadVersion,
+  latestArchiveFor,
+} from "@/lib/threads";
 
 // A stand-in database that returns whole documents, private fields included,
 // as if the query had forgotten to leave them out. So these tests check the
 // second safety net: what the loaders build from a document.
-const { findOne, collection } = vi.hoisted(() => {
+const { findOne, find, collection } = vi.hoisted(() => {
   const findOne = vi.fn();
-  return { findOne, collection: vi.fn(() => ({ findOne })) };
+  const find = vi.fn();
+  return { findOne, find, collection: vi.fn<(name: string) => object>(() => ({ findOne, find })) };
 });
 vi.mock("@/lib/db", () => ({ getDb: () => ({ collection }) }));
+
+/** What find() gives back: something you can sort and turn into a list. */
+const listOf = (docs: object[]) => ({ sort: () => ({ toArray: async () => docs }) });
 
 const HOUR = 3600 * 1000;
 const _id = new ObjectId();
@@ -55,6 +65,7 @@ const archiveDoc = {
 
 beforeEach(() => {
   findOne.mockReset();
+  find.mockReset();
   collection.mockClear();
 });
 
@@ -133,6 +144,40 @@ describe("getArchive", () => {
   it("returns null when there's no such archive", async () => {
     findOne.mockResolvedValue(null);
     expect(await getArchive("nope")).toBeNull();
+  });
+});
+
+describe("getThreadsOf", () => {
+  const me = { id: "me", email: "Me@Example.com" };
+
+  it("asks only for threads this person created or edits", async () => {
+    find.mockReturnValue(listOf([]));
+    await getThreadsOf(me);
+    const theirs = { $or: [{ ownerId: "me" }, { editorEmails: "me@example.com" }] };
+    expect(find.mock.calls.map((call) => call[0])).toEqual([theirs, theirs]);
+    expect(collection.mock.calls.flat()).toEqual(["threads", "archives"]);
+  });
+
+  it("gives each one's name, link, role and open tasks, and nothing private", async () => {
+    find
+      .mockReturnValueOnce(
+        listOf([
+          { ...threadDoc, ownerId: "me" }, // 2 ahead, 1 just over, 1 long over
+          { ...threadDoc, slug: "bba-7-c-1.2", title: null, tasks: [] },
+        ]),
+      )
+      .mockReturnValueOnce(listOf([{ ...archiveDoc, ownerId: "me" }]));
+    const threads = await getThreadsOf(me);
+    expect(threads).toEqual({
+      active: [
+        { href: "/cse-60-a-3.3", title: "60A · 3.1", isCreator: true, open: 2 },
+        { href: "/bba-7-c-1.2", title: "BBA 7C · 1.2", isCreator: false, open: 0 },
+      ],
+      archived: [
+        { href: "/archive/cse-60-a-3.3-2026", title: "CSE 60A · 3.3", isCreator: true, open: 0 },
+      ],
+    });
+    expect(JSON.stringify(threads)).not.toMatch(/secret|private/);
   });
 });
 

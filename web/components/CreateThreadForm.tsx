@@ -11,11 +11,8 @@ import {
   type NewThreadFields,
 } from "@/lib/new-thread";
 import { buildSlug } from "@/lib/slug";
-import { BatchFields, Field, FIELD } from "./BatchFields";
+import { BatchFields, BUTTON, Field, FIELD } from "./BatchFields";
 import { PaperLink } from "./PaperNote";
-
-const BUTTON =
-  "w-full cursor-pointer rounded-note bg-ink px-4 py-3 font-bold text-paper disabled:cursor-default disabled:opacity-60";
 
 /**
  * Four fields for the address, an optional title, and Create. Signed out, the

@@ -3,7 +3,9 @@ import type { ObjectId } from "mongodb";
 import { io } from "next/cache";
 import { visibleTasks } from "./board";
 import { getDb } from "./db";
+import { threadTitle } from "./slug";
 import type { Task } from "./task";
+import { isPastDue } from "./time";
 
 /*
  * Loading threads for visitors.
@@ -132,6 +134,47 @@ export async function getArchive(archiveSlug: string): Promise<PublicArchive | n
     title: doc.title ?? undefined,
     archivedAt: doc.archivedAt,
     tasks: visibleTasks(doc.tasks, null).map(toPublicTask),
+  };
+}
+
+export type ThreadSummary = {
+  href: string;
+  title: string;
+  /** Created by this person, as opposed to being one of its editors. */
+  isCreator: boolean;
+  /** Tasks whose deadline is still ahead. */
+  open: number;
+};
+
+/**
+ * The threads a person created or edits, newest first, for "Your threads" on
+ * the homepage. Only ever call this for the signed-in person themselves.
+ */
+export async function getThreadsOf(person: {
+  id: string;
+  email: string;
+}): Promise<{ active: ThreadSummary[]; archived: ThreadSummary[] }> {
+  await io();
+  const db = getDb();
+  const theirs = {
+    $or: [{ ownerId: person.id }, { editorEmails: person.email.toLowerCase() }],
+  };
+  const projection = { slug: 1, archiveSlug: 1, originalSlug: 1, title: 1, ownerId: 1, "tasks.dueAt": 1 };
+  const [threads, archives] = await Promise.all([
+    db.collection<ThreadDoc>("threads").find(theirs, { projection }).sort({ createdAt: -1 }).toArray(),
+    db.collection<ArchiveDoc>("archives").find(theirs, { projection }).sort({ archivedAt: -1 }).toArray(),
+  ]);
+
+  const now = new Date();
+  const summary = (doc: Pick<ThreadDoc, "title" | "ownerId" | "tasks">, slug: string, href: string) => ({
+    href,
+    title: threadTitle({ title: doc.title ?? undefined, slug }),
+    isCreator: doc.ownerId === person.id,
+    open: doc.tasks.filter((t) => !isPastDue(t.dueAt, now)).length,
+  });
+  return {
+    active: threads.map((t) => summary(t, t.slug, `/${t.slug}`)),
+    archived: archives.map((a) => summary(a, a.originalSlug, `/archive/${a.archiveSlug}`)),
   };
 }
 

@@ -13,9 +13,12 @@ type Props = {
 export const FIELD =
   "w-full rounded-note border-2 border-ink/40 bg-white px-3 py-2 text-base aria-invalid:border-danger";
 
+export const BUTTON =
+  "w-full cursor-pointer rounded-note bg-ink px-4 py-3 font-bold text-paper disabled:cursor-default disabled:opacity-60";
+
 /**
  * The four parts of a thread's address: department, batch, section, semester.
- * Shared by the create page and the homepage (T4.4).
+ * Shared by the create page and the homepage.
  */
 export function BatchFields({ value, onChange, errors = {} }: Props) {
   const props = (part: keyof SlugParts) => ({
