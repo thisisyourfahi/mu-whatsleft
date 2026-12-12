@@ -29,6 +29,17 @@ export const INDEXES: Readonly<Record<string, IndexDescription[]>> = {
   archives: [{ key: { archiveSlug: 1 }, unique: true }, { key: { originalSlug: 1 } }],
   ticks: [{ key: { userId: 1, threadKey: 1 }, unique: true }],
   reports: [{ key: { status: 1, createdAt: 1 } }],
+
+  // Better Auth's collections (T4.1); its MongoDB adapter creates no indexes.
+  // `expireAfterSeconds: 0` lets MongoDB delete each document at its expiresAt.
+  user: [{ key: { email: 1 }, unique: true }],
+  account: [{ key: { providerId: 1, accountId: 1 }, unique: true }, { key: { userId: 1 } }],
+  session: [
+    { key: { token: 1 }, unique: true },
+    { key: { userId: 1 } },
+    { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
+  ],
+  verification: [{ key: { identifier: 1 } }, { key: { expiresAt: 1 }, expireAfterSeconds: 0 }],
 };
 
 /** Create any missing indexes (and their collections). Safe to run again. */

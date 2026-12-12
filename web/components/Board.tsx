@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { countLeft, visibleTasks } from "@/lib/board";
 import type { Task } from "@/lib/task";
 import { isPastDue } from "@/lib/time";
@@ -13,6 +14,8 @@ type Props = {
   /** Shown in the header, e.g. "60A · 3.1". */
   title: string;
   tasks: readonly Task[];
+  /** Small print under the cards: the sign-in link (and "report" from T6.1). */
+  footer?: ReactNode;
 };
 
 /**
@@ -25,7 +28,7 @@ type Props = {
  *   browser, which the server can't see, so the count starts at the full
  *   number and drops to the real one right after the page loads.
  */
-export function Board({ threadKey, title, tasks }: Props) {
+export function Board({ threadKey, title, tasks, footer }: Props) {
   const now = useNow();
   const shown = visibleTasks(tasks, now);
   const { ticked, toggle } = useTicks(
@@ -60,12 +63,7 @@ export function Board({ threadKey, title, tasks }: Props) {
         ))}
       </ol>
 
-      {/* Placeholder: these become real links in T4.1 (sign-in) and T6.1 (report). */}
-      <footer className="mt-auto pt-16 text-sm">
-        <p className="rounded-note bg-paper/80 px-3 py-1 opacity-80">
-          sign in to sync ticks · report
-        </p>
-      </footer>
+      {footer && <footer className="mt-auto pt-16 text-sm">{footer}</footer>}
     </div>
   );
 }

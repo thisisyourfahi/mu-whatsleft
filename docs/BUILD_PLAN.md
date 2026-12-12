@@ -272,7 +272,9 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   4. Tests; check the old address says "Page not found".
 
 ### Phase 4: Sign-in, creating threads, tick sync
-- [ ] **T4.1** `lib/auth.ts` (Better Auth, Google, MongoDB adapter), `app/api/auth/[...all]/route.ts`, `lib/auth-client.ts`. Footer link: "sign in to sync ticks" ↔ "signed in as … · sign out".
+- [x] **T4.1** `lib/auth.ts` (Better Auth, Google, MongoDB adapter), `app/api/auth/[...all]/route.ts`, `lib/auth-client.ts`. Footer link: "sign in to sync ticks" ↔ "signed in as … · sign out".
+  Built: `lib/auth-options.ts` (the rules, tested with a stand-in Google in `tests/auth.test.ts`), `lib/auth.ts` (`getAuth`, `getCurrentUser`), `lib/auth-client.ts` (plain requests; Better Auth's browser package isn't used, so visitors download nothing extra), `components/AccountLink.tsx`. Signed in for 30 days, renewed by visiting. Stored: name, email, Google ID; **not** stored: picture, Google tokens, IP address, browser. Signed-out visitors cause no sign-in requests or lookups, and a sign-in problem never blocks a board. Indexes for the sign-in collections, with expired sessions removed automatically. `lib/backup.ts` matches the real collection and field names. The link says just "sign in" until T4.5; "report" returns in T6.1.
+  Confirmed with a real Google sign-in (2026-12-12).
 - [x] **T4.2** `lib/slug.ts`: normalize, validate, reserved list. → Done in T3.6 (`parseSlug`, `buildSlug`, `DEPARTMENTS`, `SEMESTERS`).
 - [ ] **T4.3** `/new` + `createThread` action: sign-in gate, the same four fields as the homepage + optional title, duplicate key (Mongo 11000) → friendly "taken" message, max 10 active threads per user. Redirects to the new board. Adds the "Create it" button to the "Nobody has made …" note.
 - [ ] **T4.4** Home page: headline, four fields + "Show my board" (remembers the last choice), "Create a thread", "Your threads" (owned + editor-of, active + archived). Remove the demo link.
@@ -301,7 +303,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 
 ### Phase 8: Deploy
 - [ ] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL. Before launch, hand the seeded `/cse-60-a-3.3` thread to a real owner (admin "Take over", T6.3), or remove it with `npm run db:seed:remove` and recreate it on the site.
-- [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); publish the consent screen.
+- [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); check the App name under Google Auth Platform → Branding says MU What's Left (it said "pawsome" on 2026-12-12); publish the consent screen (until then only listed test users can sign in).
 - [ ] **T8.3** Attach `mu-whatsleft.com` (when bought); verify the Resend domain sender.
 
 ---

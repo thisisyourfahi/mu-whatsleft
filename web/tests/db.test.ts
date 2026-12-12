@@ -40,7 +40,14 @@ describe("ensureIndexes", () => {
     const unique = Object.entries(INDEXES).flatMap(([name, list]) =>
       list.filter((i) => i.unique).map((i) => `${name}: ${Object.keys(i.key).join("+")}`),
     );
-    expect(unique).toEqual(["threads: slug", "archives: archiveSlug", "ticks: userId+threadKey"]);
+    expect(unique).toEqual([
+      "threads: slug",
+      "archives: archiveSlug",
+      "ticks: userId+threadKey",
+      "user: email",
+      "account: providerId+accountId",
+      "session: token",
+    ]);
   });
 });
 

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Suspense } from "react";
+import { AccountLink } from "@/components/AccountLink";
 import { Board } from "@/components/Board";
 import { LiveUpdates } from "@/components/LiveUpdates";
 import { PaperLink, PaperNote } from "@/components/PaperNote";
+import { getCurrentUser } from "@/lib/auth";
 import { isValidSlug, threadTitle } from "@/lib/slug";
 import { getThreadBySlug, latestArchiveFor } from "@/lib/threads";
 
@@ -45,10 +47,25 @@ async function Thread({ slug: typed }: { slug: string }) {
   if (!thread) return <NoThread slug={slug} />;
   return (
     <>
-      <Board threadKey={thread.key} title={threadTitle(thread)} tasks={thread.tasks} />
+      <Board
+        threadKey={thread.key}
+        title={threadTitle(thread)}
+        tasks={thread.tasks}
+        // On its own, so the board never waits for the sign-in check.
+        footer={
+          <Suspense fallback={null}>
+            <Account />
+          </Suspense>
+        }
+      />
       <LiveUpdates slug={slug} threadKey={thread.key} version={thread.version} />
     </>
   );
+}
+
+async function Account() {
+  const user = await getCurrentUser();
+  return <AccountLink name={user?.name ?? null} />;
 }
 
 /** Nothing at this address now: it was archived, or nobody has made it yet. */
