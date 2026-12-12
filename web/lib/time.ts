@@ -101,6 +101,17 @@ export function formatCountdown(p: CountdownParts): string {
   return `${p.days}d ${pad2(p.hours)}h ${pad2(p.minutes)}m ${pad2(p.seconds)}s`;
 }
 
+/**
+ * The countdown in words, for screen readers: "3 days left". Only the biggest
+ * unit, rounded down, so it's never too hopeful and seldom changes.
+ */
+export function timeLeft(dueAt: Date, now: Date): string {
+  if (isPastDue(dueAt, now)) return "time's up";
+  const { days, hours, minutes } = countdownParts(dueAt, now);
+  const [n, unit] = days ? [days, "day"] : hours ? [hours, "hour"] : [minutes, "minute"];
+  return n === 0 ? "less than a minute left" : `${n} ${unit}${n === 1 ? "" : "s"} left`;
+}
+
 /** Deadline reached or passed: show "Time's up". */
 export function isPastDue(dueAt: Date, now: Date): boolean {
   return now.getTime() >= dueAt.getTime();

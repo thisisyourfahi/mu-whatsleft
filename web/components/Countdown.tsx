@@ -18,7 +18,7 @@ type Props = {
  * - Two halves ("3d 04h" / "12m 09s") that never break inside, so on a narrow
  *   card it wraps onto two lines instead of clipping.
  * - role="timer" is not announced on every change, so screen readers aren't
- *   flooded every second. The card's spoken label carries the time left (T7.3).
+ *   flooded every second. The card's spoken label carries the time left.
  */
 export function Countdown({ dueAt, className = "" }: Props) {
   const now = useNow();

@@ -1,6 +1,6 @@
 # MU What's Left: progress
 
-As of 12 Dec 2026, after T7.2 (empty, error and loading states, icon, links; T6.2 was skipped for now). Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+As of 13 Dec 2026, after T7.3 (accessibility; T6.2 was skipped for now). Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 One public board per batch and semester (`/cse-60-a-3.3`) showing every pending task as a card on a cork board, in deadline order, with live countdowns. Not a to-do app.
 
@@ -35,15 +35,16 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 - **Phase 7:**
   - T7.1 link previews: a board's name on cork, one shared picture for every other page
   - T7.2 "Nothing left. Go sleep.", error page, "MU" icon, clickable links in descriptions
+  - T7.3 accessibility: spoken card labels, "Mark as done" button, cards stay open for keyboards, clearer outline
 
-553 tests, typecheck, lint and build pass.
+576 tests, typecheck, lint and build pass.
 
 ## Pick up here
 
-1. Everything up to T5.5 is pushed to GitHub (`origin`, a public repository). The homepage redesign, T6.1, T6.3, T7.1 and T7.2 are committed, not pushed. The timer on the homepage's "Tap a card once to flip it" card stays (decided 2026-12-12). Commit and push only when the user asks.
+1. Everything up to T5.5 is pushed to GitHub (`origin`, a public repository). The homepage redesign, T6.1, T6.3 and T7.1 to T7.3 are committed, not pushed. The timer on the homepage's "Tap a card once to flip it" card stays (decided 2026-12-12). Commit and push only when the user asks.
 2. T6.1 is done. The report panel's signed-in wording hasn't been seen with a real account.
 3. T6.3 is done, tested with a throwaway admin but not yet with the user's account. `/admin` works only once the user puts their Google email in `ADMIN_EMAILS` (in `web/.env.local`, then restart the dev server). It isn't set yet, so nobody is an admin.
-4. T7.2 is done. **Next is T7.3** (accessibility): lay out its open choices, then wait for a yes. Links now sit inside a card that is itself a button, which screen readers may not handle well.
+4. T7.3 is done. **Next is T7.4** (security headers, checking that no private data reaches pages): lay out its open choices, then wait for a yes. After that comes checkpoint 4.
 5. **T6.2** (emailing reports) is postponed; do it before launch. It needs a Resend key and `ADMIN_EMAILS`. Suggested, not decided: leave the reporter's name out of the email, and send one email per report. Until then, admins have to look at `/admin`.
 
 ## Key decisions
@@ -55,6 +56,7 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 | Cards | Rectangles only, 1–3 columns × 2–5 rows, saved per task; narrow ones likelier (45/35/20%). Strict deadline order, gaps allowed. Grid 3/5/8 columns |
 | Colors | By task type, earthy palette; countdown red `#a3161f` under 24 h. Text contrast ≥ 4.5:1 |
 | Gestures | Tap flips (back after 8 s), double-tap ticks. Enter / Space on a keyboard. No hint |
+| Accessibility | Screen readers hear a card in one sentence and get a "Mark as done" button, which others only see when they reach it with the keyboard. A card turned that way stays open until they leave it. Ticked cards fade to 65% |
 | Past deadline | Grey card + "TIME'S UP" stamp for 24 h, then hidden. Archives keep every task |
 | Times | Bangladesh time, stored in UTC; a time is always required |
 | Viewing | Always public, no account. A sign-in problem must never block a board |
@@ -88,7 +90,7 @@ web/
                  HomeCards (homepage), HomeCard, FindCard, FindBoard (its form),
                  EditMode, TaskForm, ThreadSettings, DeleteForm, Sheet (shared panel),
                  AdminBoards, OpenBoardForm (admin page), use*.ts hooks
-  lib/           pure rules:  slug, new-thread, board, look, time, task, task-fields, settings-fields, report-fields, ticks, tick-sync, poller, preview, links, backup
+  lib/           pure rules:  slug, new-thread, board, look, time, task, task-label, task-fields, settings-fields, report-fields, ticks, tick-sync, poller, preview, links, backup
                  server only: db, env, auth, threads (loading), create-thread, save-ticks, permissions,
                               edit-tasks, thread-settings, report-thread, admin, limits, preview-image
                  sign-in:     auth-options (rules), auth-client (browser requests)
@@ -127,8 +129,8 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 
 ## Next steps
 
-1. **Phase 7**, the rest: accessibility, security headers. 🛑 Checkpoint 4.
+1. **Phase 7**, the rest: security headers. 🛑 Checkpoint 4.
 2. **T6.2**, report emails (postponed from Phase 6).
 3. **Phase 8:** Vercel, domain. In Google Cloud: app name "MU What's Left" (it showed "pawsome"), production redirect address, publish the app. Set `BETTER_AUTH_URL` to the real address *before* building, or link previews point at localhost. Paste a link in Messenger and WhatsApp to check the preview.
 
-**Waiting on the user:** real task times, CT syllabus, codes for AI Lab and Web; trying double-tap, swiping a card's back, and the task form with the keyboard open on a real phone.
+**Waiting on the user:** real task times, CT syllabus, codes for AI Lab and Web; trying double-tap, swiping a card's back, and the task form with the keyboard open on a real phone; trying a board with a screen reader (TalkBack on Android: Settings → Accessibility).

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { countLeft, leftNote, pastTasks, visibleTasks } from "@/lib/board";
 import type { Task } from "@/lib/task";
-import { isPastDue } from "@/lib/time";
+import { isPastDue, timeLeft } from "@/lib/time";
 import { AddTaskCard, EditBar, PastTasks, useWhenReady } from "./EditMode";
 import { TaskCard } from "./TaskCard";
 import { TaskForm } from "./TaskForm";
@@ -90,6 +90,7 @@ export function Board({ threadKey, title, tasks, emptyNote, footer, past, archiv
             ticked={ticked.has(task.id)}
             onToggleTick={() => toggle(task.id)}
             pastDue={now !== null && isPastDue(task.dueAt, now)}
+            left={now && timeLeft(task.dueAt, now)}
             onEdit={editing ? () => setForm({ task }) : undefined}
           />
         ))}

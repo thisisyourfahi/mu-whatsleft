@@ -1,13 +1,13 @@
 "use client";
 
-import { useRef, type CSSProperties, type KeyboardEvent } from "react";
+import { useId, type CSSProperties, type KeyboardEvent } from "react";
 import { splitLinks } from "@/lib/links";
 import { formatDue } from "@/lib/time";
 import { TASK_TYPE_LABELS, type Task } from "@/lib/task";
+import { taskLabel } from "@/lib/task-label";
 import { Countdown } from "./Countdown";
-import { useFlip } from "./useFlip";
 import { useLineClamp } from "./useLineClamp";
-import { useTapOrDoubleTap } from "./useTapOrDoubleTap";
+import { useTickableCard } from "./useTickableCard";
 
 type Props = {
   task: Pick<Task, "title" | "dueAt" | "type" | "look" | "course" | "description">;
@@ -17,6 +17,8 @@ type Props = {
   onToggleTick: () => void;
   /** Deadline reached: the card turns grey (the board has the clock). */
   pastDue: boolean;
+  /** "3 days left", for screen readers; null before the board has a clock. */
+  left: string | null;
   /** While editing: a tap opens the form, and the card doesn't flip or tick. */
   onEdit?: () => void;
 };
@@ -28,7 +30,10 @@ type Props = {
  *   date). It flips back on another tap or 8 s after the last tap or scroll.
  *   The back scrolls when its text doesn't fit.
  * - Double-tap (or mouse double-click): tick / untick, on either side.
- * - Keyboard: Enter flips, Space ticks.
+ * - Keyboard: Enter flips, Space ticks. Turned that way, the card stays open
+ *   until they turn it back or leave it.
+ * - Screen readers hear it all in one sentence (lib/task-label.ts), and get a
+ *   button to tick it, which also shows when reached with the keyboard.
  * - A link in the description opens in a new tab and does nothing to the card.
  * - Past its deadline: plain grey on both sides, with a "Time's up" stamp
  *   where the countdown was.
@@ -37,28 +42,16 @@ type Props = {
  *
  * Must be placed inside a `.card-grid` list.
  */
-export function TaskCard({ task, ticked, onToggleTick, pastDue, onEdit }: Props) {
+export function TaskCard({ task, ticked, onToggleTick, pastDue, left, onEdit }: Props) {
   const titleRef = useLineClamp<HTMLHeadingElement>();
-  const backRef = useRef<HTMLDivElement>(null);
-  const { flipped, flip, restart } = useFlip(backRef);
+  const id = useId();
+  const { flipped, cardRef, frontRef, backRef, tick, focusProps, tapProps, onKeyDown, onScroll } =
+    useTickableCard(onToggleTick);
 
-  const tick = () => {
-    onToggleTick();
-    restart(); // ticking the back counts as using it
-  };
-  const onTap = useTapOrDoubleTap(flip, tick);
-
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (onEdit && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      onEdit();
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      flip();
-    } else if (e.key === " ") {
-      e.preventDefault(); // don't scroll the page
-      tick();
-    }
+  const onEditKey = (e: KeyboardEvent) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    onEdit?.();
   };
 
   const isFlipped = flipped && !onEdit;
@@ -84,6 +77,7 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue, onEdit }: Props)
 
   return (
     <li
+      ref={cardRef}
       className="card"
       style={style}
       data-type={task.type ?? "none"}
@@ -91,19 +85,18 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue, onEdit }: Props)
       data-ticked={isTicked}
       data-editing={onEdit !== undefined}
       data-past-due={pastDue}
+      {...focusProps}
     >
-      <div
-        className="card-inner"
-        role="button"
-        tabIndex={0}
-        // A toggle button: "pressed" = ticked as done. (The full spoken
-        // label comes in T7.3.)
-        aria-pressed={onEdit ? undefined : ticked}
-        aria-label={onEdit && `Edit ${task.title}`}
-        onClick={onEdit ?? onTap}
-        onKeyDown={onKeyDown}
-      >
-        <div className="card-face card-front" aria-hidden={isFlipped}>
+      <div className="card-inner" {...(onEdit ? { onClick: onEdit } : tapProps)}>
+        <div
+          ref={frontRef}
+          className="card-face card-front"
+          role="button"
+          tabIndex={0}
+          aria-label={onEdit ? `Edit ${task.title}` : taskLabel(task, left, ticked)}
+          inert={isFlipped}
+          onKeyDown={onEdit ? onEditKey : onKeyDown}
+        >
           {onEdit && <Pencil />}
           <h2 ref={titleRef} className="card-title">
             {task.title}
@@ -112,16 +105,26 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue, onEdit }: Props)
           <Countdown dueAt={task.dueAt} className="card-countdown block" />
         </div>
 
+        {/* Reads itself out when a screen reader gets here by turning the card. */}
         <div
           ref={backRef}
           className="card-face card-back"
-          aria-hidden={!isFlipped}
-          onScroll={restart}
+          role="group"
+          tabIndex={0}
+          aria-label={`${task.title}, details`}
+          aria-describedby={`${id}-meta ${id}-desc ${id}-due`}
+          inert={!isFlipped}
+          onKeyDown={onKeyDown}
+          onScroll={onScroll}
         >
-          {meta && <p className="card-back-meta">{meta}</p>}
+          {meta && (
+            <p id={`${id}-meta`} className="card-back-meta">
+              {meta}
+            </p>
+          )}
           <p className="card-back-title">{task.title}</p>
           {task.description && (
-            <p className="card-back-desc">
+            <p id={`${id}-desc`} className="card-back-desc">
               {splitLinks(task.description).map((part, i) =>
                 typeof part === "string" ? (
                   part
@@ -133,13 +136,6 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue, onEdit }: Props)
                     target="_blank"
                     rel="noopener noreferrer nofollow"
                     className="underline underline-offset-2"
-                    // Can't be reached with Tab while the back is turned away.
-                    tabIndex={isFlipped ? undefined : -1}
-                    onFocus={restart}
-                    onClick={(e) => e.stopPropagation()}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") e.stopPropagation();
-                    }}
                   >
                     {part.label}
                   </a>
@@ -147,9 +143,18 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue, onEdit }: Props)
               )}
             </p>
           )}
-          {due}
+          <div id={`${id}-due`} className="mt-auto">
+            {due}
+          </div>
         </div>
       </div>
+
+      {!onEdit && (
+        <button type="button" className="done-button not-focus-visible:sr-only" onClick={tick}>
+          {ticked ? "Mark as not done" : "Mark as done"}
+          <span className="sr-only">: {task.title}</span>
+        </button>
+      )}
     </li>
   );
 }

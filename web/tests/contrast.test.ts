@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 // Reads the real colors from globals.css, so changing one there to something
 // unreadable fails here. 4.5:1 is the WCAG AA minimum for normal-size text.
-// (Ticked cards are faded on purpose and not covered.)
+// (A ticked card is faded on purpose: only its title is held to that.)
 
 const css = readFileSync(fileURLToPath(new URL("../app/globals.css", import.meta.url)), "utf8");
 const MIN_CONTRAST = 4.5;
@@ -24,7 +24,8 @@ function token(name: string): Rgb {
 
 /** The opacity set in a CSS rule, e.g. ".card-due". */
 function opacityOf(selector: string): number {
-  const body = new RegExp(`\\n\\${selector} \\{([^}]*)\\}`).exec(css)?.[1];
+  const start = css.indexOf(`\n${selector} {`);
+  const body = start < 0 ? undefined : css.slice(start, css.indexOf("}", start));
   const value = body && /opacity:\s*([\d.]+);/.exec(body)?.[1];
   if (!value) throw new Error(`no opacity in ${selector}`);
   return Number(value);
@@ -76,5 +77,19 @@ describe.each([
   it.each([".card-due", ".card-back-meta"])("lighter %s text is readable", (selector) => {
     const color = blend(ink, bg, opacityOf(selector));
     expect(contrast(color, bg)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+  });
+
+  it("a ticked card's title is readable, with the cork showing through", () => {
+    const cork = token("--cork");
+    const faded = opacityOf('.card[data-ticked="true"] .card-face');
+    expect(contrast(blend(ink, cork, faded), blend(bg, cork, faded))).toBeGreaterThanOrEqual(MIN_CONTRAST);
+  });
+});
+
+describe("keyboard outline", () => {
+  // 3:1 is the WCAG AA minimum for something that isn't text.
+  it.each(["--cork", "--ink", "--paper", "--type-assignment", "--past-due"])("its line or its edge stands out on %s", (name) => {
+    const on = (color: string) => contrast(token(color), token(name));
+    expect(Math.max(on("--ink"), on("--paper"))).toBeGreaterThanOrEqual(3);
   });
 });

@@ -5,8 +5,7 @@ import { useRef, useSyncExternalStore, type CSSProperties, type KeyboardEvent } 
 import { readLastBatch } from "@/lib/last-batch";
 import { isValidSlug, threadTitle } from "@/lib/slug";
 import { FindBoard } from "./FindBoard";
-import { useFocusFollows } from "./HomeCard";
-import { useFlip } from "./useFlip";
+import { useFlip, useFocusFollows } from "./useFlip";
 
 const noUpdates = () => () => {};
 

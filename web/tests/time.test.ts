@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { taskLabel } from "@/lib/task-label";
 import {
   countdownParts,
   dhakaToUtc,
@@ -8,6 +9,7 @@ import {
   isDueSoon,
   isExpired,
   isPastDue,
+  timeLeft,
   tonight,
   utcToDhaka,
 } from "@/lib/time";
@@ -133,6 +135,39 @@ describe("deadline states", () => {
     expect(isDueSoon(due, at(-24 * H + 1))).toBe(true);
     expect(isDueSoon(due, at(-1))).toBe(true);
     expect(isDueSoon(due, at(0))).toBe(false);
+  });
+});
+
+describe("timeLeft", () => {
+  const due = dhakaToUtc("2026-12-21", "10:00");
+  const left = (ms: number) => timeLeft(due, new Date(due.getTime() - ms));
+  const [M, H, D] = [60_000, 3_600_000, 86_400_000];
+
+  it.each([
+    [3 * D + 23 * H, "3 days left"],
+    [D, "1 day left"],
+    [D - 1000, "23 hours left"],
+    [H, "1 hour left"],
+    [H - 1000, "59 minutes left"],
+    [M, "1 minute left"],
+    [M - 1000, "less than a minute left"],
+    [0, "time's up"],
+    [-H, "time's up"],
+  ])("%i ms before the deadline: %s", (ms, text) => {
+    expect(left(ms)).toBe(text);
+  });
+});
+
+describe("taskLabel", () => {
+  const exam = { title: "Final Exam", dueAt: dhakaToUtc("2026-12-21", "10:00") };
+
+  it("says what the card shows", () => {
+    expect(taskLabel(exam, "3 days left", false)).toBe("Final Exam, due 21 December, 10:00 AM, 3 days left, not done");
+    expect(taskLabel(exam, "time's up", true)).toBe("Final Exam, due 21 December, 10:00 AM, time's up, done");
+  });
+
+  it("leaves out the time left before there's a clock", () => {
+    expect(taskLabel(exam, null, false)).toBe("Final Exam, due 21 December, 10:00 AM, not done");
   });
 });
 
