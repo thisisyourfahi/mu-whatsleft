@@ -2,6 +2,7 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { getSessionCookie } from "better-auth/cookies";
+import type { MongoClient } from "mongodb";
 import { io } from "next/cache";
 import { headers } from "next/headers";
 import { cache } from "react";
@@ -9,7 +10,7 @@ import { authOptions } from "./auth-options";
 import { getDb, getMongoClient } from "./db";
 import { env } from "./env";
 
-const createAuth = () =>
+const createAuth = (client: MongoClient) =>
   betterAuth(
     authOptions({
       baseURL: env("BETTER_AUTH_URL"),
@@ -18,14 +19,21 @@ const createAuth = () =>
         clientId: env("GOOGLE_CLIENT_ID"),
         clientSecret: env("GOOGLE_CLIENT_SECRET"),
       },
-      database: mongodbAdapter(getDb(), { client: getMongoClient() }),
+      database: mongodbAdapter(getDb(), { client }),
     }),
   );
 
-let auth: ReturnType<typeof createAuth> | undefined;
+let current: { client: MongoClient; auth: ReturnType<typeof createAuth> } | undefined;
 
-/** Created on first use, so pages that need no sign-in work without its settings. */
-export const getAuth = () => (auth ??= createAuth());
+/**
+ * Created on first use, so pages that need no sign-in work without its
+ * settings. Created again if the database connection was replaced (lib/db.ts).
+ */
+export function getAuth() {
+  const client = getMongoClient();
+  if (current?.client !== client) current = { client, auth: createAuth(client) };
+  return current.auth;
+}
 
 export type CurrentUser = {
   id: string;

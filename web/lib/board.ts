@@ -38,3 +38,7 @@ export function pastTasks<T extends BoardTask>(
 export function countLeft(shown: readonly BoardTask[], ticked: ReadonlySet<string>): number {
   return shown.filter((t) => !ticked.has(t.id)).length;
 }
+
+/** The count as the board's header says it. A board still waiting for its first task isn't done. */
+export const leftNote = (left: number, neverHadTasks = false): string =>
+  left === 0 && !neverHadTasks ? "Nothing left. Go sleep." : `${left} left`;

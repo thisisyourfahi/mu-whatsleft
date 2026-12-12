@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type CSSProperties, type KeyboardEvent } from "react";
+import { splitLinks } from "@/lib/links";
 import { formatDue } from "@/lib/time";
 import { TASK_TYPE_LABELS, type Task } from "@/lib/task";
 import { Countdown } from "./Countdown";
@@ -28,6 +29,7 @@ type Props = {
  *   The back scrolls when its text doesn't fit.
  * - Double-tap (or mouse double-click): tick / untick, on either side.
  * - Keyboard: Enter flips, Space ticks.
+ * - A link in the description opens in a new tab and does nothing to the card.
  * - Past its deadline: plain grey on both sides, with a "Time's up" stamp
  *   where the countdown was.
  * - With `onEdit`: tap, Enter or Space open the form instead, and a pencil
@@ -118,7 +120,33 @@ export function TaskCard({ task, ticked, onToggleTick, pastDue, onEdit }: Props)
         >
           {meta && <p className="card-back-meta">{meta}</p>}
           <p className="card-back-title">{task.title}</p>
-          {task.description && <p className="card-back-desc">{task.description}</p>}
+          {task.description && (
+            <p className="card-back-desc">
+              {splitLinks(task.description).map((part, i) =>
+                typeof part === "string" ? (
+                  part
+                ) : (
+                  <a
+                    key={i}
+                    href={part.href}
+                    title={part.href}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="underline underline-offset-2"
+                    // Can't be reached with Tab while the back is turned away.
+                    tabIndex={isFlipped ? undefined : -1}
+                    onFocus={restart}
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.stopPropagation();
+                    }}
+                  >
+                    {part.label}
+                  </a>
+                ),
+              )}
+            </p>
+          )}
           {due}
         </div>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { countLeft, pastTasks, visibleTasks } from "@/lib/board";
+import { countLeft, leftNote, pastTasks, visibleTasks } from "@/lib/board";
 import type { Task } from "@/lib/task";
 import { isPastDue } from "@/lib/time";
 import { AddTaskCard, EditBar, PastTasks, useWhenReady } from "./EditMode";
@@ -17,7 +17,7 @@ type Props = {
   /** Shown in the header, e.g. "60A · 3.1". */
   title: string;
   tasks: readonly Task[];
-  /** Shown instead of cards when there are none. */
+  /** Why there are no cards, unless it's because they're all over. */
   emptyNote?: string;
   /** Small print under the cards: BoardFooter. */
   footer?: ReactNode;
@@ -42,7 +42,7 @@ type Props = {
  * - "N left" counts tasks this visitor hasn't ticked. The board shows this
  *   browser's copy of the ticks, which the server can't see, so the count
  *   starts at the full number and drops to the real one right after the page
- *   loads.
+ *   loads. With none left it says "Nothing left. Go sleep."
  * - Editors get "Edit board". While editing, a tap on a card opens the form;
  *   flipping and ticking are off.
  */
@@ -53,7 +53,8 @@ export function Board({ threadKey, title, tasks, emptyNote, footer, past, archiv
     threadKey,
     shown.map((t) => t.id),
   );
-  const left = countLeft(shown, ticked);
+  const neverHadTasks = shown.length === 0 && emptyNote !== undefined;
+  const left = leftNote(countLeft(shown, ticked), neverHadTasks);
 
   const hidden = useWhenReady(past);
   const [wantsToEdit, setWantsToEdit] = useState(false);
@@ -70,10 +71,10 @@ export function Board({ threadKey, title, tasks, emptyNote, footer, past, archiv
           {title}
         </h1>
         <p
-          className="rotate-1 rounded-note bg-paper/90 px-4 py-1.5 text-lg font-bold shadow-pinned"
+          className="rotate-1 rounded-note bg-paper/90 px-4 py-1.5 text-center text-lg font-bold shadow-pinned"
           aria-live="polite"
         >
-          {archivedOn ? `Archived ${archivedOn}` : `${left} left`}
+          {archivedOn ? `Archived ${archivedOn}` : left}
         </p>
         {hidden && (
           <EditBar editing={editing} onChange={setWantsToEdit} onSettings={() => setShowSettings(true)} />
@@ -94,7 +95,7 @@ export function Board({ threadKey, title, tasks, emptyNote, footer, past, archiv
         ))}
       </ol>
 
-      {shown.length === 0 && emptyNote && !editing && (
+      {neverHadTasks && !editing && (
         <p className="rounded-note bg-paper px-6 py-4 text-lg shadow-pinned">{emptyNote}</p>
       )}
 

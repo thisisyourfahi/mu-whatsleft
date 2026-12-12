@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countLeft, pastTasks, visibleTasks } from "@/lib/board";
+import { countLeft, leftNote, pastTasks, visibleTasks } from "@/lib/board";
 import { seededRandom } from "@/lib/random";
 
 const now = new Date("2026-12-21T04:00:00Z");
@@ -80,6 +80,17 @@ describe("countLeft", () => {
 
   it("ignores ticks for tasks that aren't shown", () => {
     expect(countLeft(shown, new Set(["expired", "not-a-task"]))).toBe(5);
+  });
+});
+
+describe("leftNote", () => {
+  it("counts, until nothing is left", () => {
+    expect(leftNote(3)).toBe("3 left");
+    expect(leftNote(0)).toBe("Nothing left. Go sleep.");
+  });
+
+  it("doesn't send anyone to sleep over a board without its first task", () => {
+    expect(leftNote(0, true)).toBe("0 left");
   });
 });
 

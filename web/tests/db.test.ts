@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { databaseName, DEFAULT_DB_NAME, ensureIndexes, INDEXES } from "@/lib/db-schema";
 
 // No real database here: a MongoClient doesn't connect until its first query,
-// so these tests never touch the network. `npm run db:setup` checks the real one.
+// and the one test that does query only talks to this computer.
+// `npm run db:setup` checks the real one.
 
 describe("databaseName", () => {
   it.each([
@@ -84,4 +85,12 @@ describe("shared connection", () => {
     const { getDb } = await load(); // importing alone is fine
     expect(() => getDb()).toThrow(/Missing environment variable MONGODB_URI/);
   });
+
+  it("starts over with a new client when the first connection failed", async () => {
+    vi.stubEnv("MONGODB_URI", "mongodb://127.0.0.1:1/dev"); // nothing answers there
+    const { getDb, getMongoClient } = await load();
+    const first = getMongoClient();
+    await expect(getDb().collection("threads").findOne({})).rejects.toThrow();
+    expect(getMongoClient()).not.toBe(first);
+  }, 10_000); // the failure itself takes 5 s
 });

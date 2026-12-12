@@ -39,7 +39,7 @@ const DEMO_TASKS: DemoTask[] = [
   },
   { id: "d07", title: "Project Demo", type: "project", course: "CSE 334", description: "10-minute demo + 5 minutes of questions. Whole team must attend.", inMs: 5 * DAY },
   { id: "d08", title: "Viva", inMs: 6 * DAY },
-  { id: "d09", title: "Assignment 4: Graphs", type: "assignment", course: "CSE 332", description: "BFS, DFS and Dijkstra on the given datasets.", inMs: 8 * DAY },
+  { id: "d09", title: "Assignment 4: Graphs", type: "assignment", course: "CSE 332", description: "BFS, DFS and Dijkstra on the given datasets. Revise here: https://en.wikipedia.org/wiki/Breadth-first_search#Pseudocode", inMs: 8 * DAY },
   { id: "d10", title: "CT 3", type: "ct", course: "CSE 333", inMs: 10 * DAY },
   { id: "d11", title: "Presentation slides", type: "project", course: "CSE 334", inMs: 12 * DAY },
   { id: "d12", title: "Quiz 4", type: "quiz", course: "CSE 331", description: "Online, 20 minutes, open book.", inMs: 14 * DAY },
