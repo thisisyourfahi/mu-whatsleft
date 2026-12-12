@@ -1,5 +1,6 @@
 import "server-only";
 import type { ObjectId } from "mongodb";
+import { io } from "next/cache";
 import { visibleTasks } from "./board";
 import { getDb } from "./db";
 import type { Task } from "./task";
@@ -11,6 +12,10 @@ import type { Task } from "./task";
  * see. Owner, editors' emails and who added a task stay in this file: they're
  * left out of the query, and the result is built field by field, so a field
  * added to the database later can't leak onto a page by accident.
+ *
+ * Each loader starts with `await io()`: it tells Next.js this runs on every
+ * request. The MongoDB driver reads the clock, which Next.js otherwise refuses
+ * while it prepares the static part of a page.
  */
 
 /* ───────────── As stored ───────────── */
@@ -78,6 +83,7 @@ const toPublicTask = (t: Task): Task => ({
  * already be lowercase.
  */
 export async function getThreadBySlug(slug: string): Promise<PublicThread | null> {
+  await io();
   const doc = await getDb()
     .collection<ThreadDoc>("threads")
     .findOne<Stored<ThreadDoc>>({ slug }, { projection: PRIVATE_FIELDS });
@@ -96,6 +102,7 @@ export async function getThreadBySlug(slug: string): Promise<PublicThread | null
  * of a finished semester, so hiding past tasks would leave it empty.
  */
 export async function getArchive(archiveSlug: string): Promise<PublicArchive | null> {
+  await io();
   const doc = await getDb()
     .collection<ArchiveDoc>("archives")
     .findOne<Stored<ArchiveDoc>>({ archiveSlug }, { projection: PRIVATE_FIELDS });
@@ -114,6 +121,7 @@ export async function getArchive(archiveSlug: string): Promise<PublicArchive | n
 export async function latestArchiveFor(
   originalSlug: string,
 ): Promise<Pick<PublicArchive, "archiveSlug" | "title" | "archivedAt"> | null> {
+  await io();
   const doc = await getDb()
     .collection<ArchiveDoc>("archives")
     .findOne<Pick<ArchiveDoc, "archiveSlug" | "title" | "archivedAt">>(

@@ -38,6 +38,13 @@ describe("readEnv", () => {
     );
   });
 
+  it.each(['mongodb+srv://u:p@c.mongodb.net/"', "mongodb+srv://u:p@c.mongodb.net/ db"])(
+    "catches a stray quotation mark or space in the database address",
+    (MONGODB_URI) => {
+      expect(() => readEnv("MONGODB_URI", { MONGODB_URI })).toThrow(/stray quotation mark or space/);
+    },
+  );
+
   it("never puts the secret value in the error message", () => {
     const secret = "short-but-very-secret";
     try {

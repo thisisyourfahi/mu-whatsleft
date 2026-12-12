@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import { notFound, permanentRedirect } from "next/navigation";
+import { cache, Suspense } from "react";
+import { Board } from "@/components/Board";
+import { PaperLink, PaperNote } from "@/components/PaperNote";
+import { isValidSlug, threadTitle } from "@/lib/slug";
+import { getThreadBySlug, latestArchiveFor } from "@/lib/threads";
+
+// The tab title and the page both need the thread; this asks the database once.
+const loadThread = cache(getThreadBySlug);
+
+export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
+  const slug = (await params).slug.toLowerCase();
+  const thread = isValidSlug(slug) ? await loadThread(slug) : null;
+  if (!thread) return { title: "Not found · MU What's Left", robots: { index: false } };
+  const title = threadTitle(thread);
+  return {
+    title: `${title} · MU What's Left`,
+    description: `Everything ${title} still has due, with live countdowns.`,
+  };
+}
+
+export default function ThreadPage({ params }: PageProps<"/[slug]">) {
+  return (
+    <main className="flex flex-1 flex-col items-center px-4 py-12 sm:px-6 sm:py-20">
+      {/* The cork is sent at once; the board follows when the database answers. */}
+      <Suspense fallback={<p className="mt-10 rounded-note bg-paper/90 px-4 py-2 shadow-pinned">Loading…</p>}>
+        {params.then(({ slug }) => (
+          <Thread slug={slug} />
+        ))}
+      </Suspense>
+    </main>
+  );
+}
+
+async function Thread({ slug: typed }: { slug: string }) {
+  const slug = typed.toLowerCase();
+  if (!isValidSlug(slug)) notFound();
+  if (slug !== typed) permanentRedirect(`/${slug}`);
+
+  const thread = await loadThread(slug);
+  if (!thread) return <NoThread slug={slug} />;
+  return <Board threadKey={thread.key} title={threadTitle(thread)} tasks={thread.tasks} />;
+}
+
+/** Nothing at this address now: it was archived, or nobody has made it yet. */
+async function NoThread({ slug }: { slug: string }) {
+  const archive = await latestArchiveFor(slug);
+  if (archive) {
+    return (
+      <PaperNote title="This thread was archived">
+        <p className="wrap-anywhere">
+          The board that was at <strong>/{slug}</strong> is now read-only.
+        </p>
+        <PaperLink href={`/archive/${archive.archiveSlug}`}>See the archived board</PaperLink>
+      </PaperNote>
+    );
+  }
+  return (
+    <PaperNote title={`Nobody has made /${slug} yet`}>
+      {/* T4.3 replaces this line with a "Create it" button. */}
+      <p>Creating threads is coming soon.</p>
+      <PaperLink href="/">Go to the homepage</PaperLink>
+    </PaperNote>
+  );
+}

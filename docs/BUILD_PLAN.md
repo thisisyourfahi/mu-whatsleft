@@ -242,7 +242,9 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   Checked on the real Atlas database: connects, indexes created, a duplicate slug is refused (error 11000), transactions work (needed for T5.5).
 - [x] **T3.2** `lib/threads.ts`: types + `getThreadBySlug` (drops expired tasks, sorts by `dueAt`, strips `editorEmails` for non-editors), `getArchive`, `latestArchiveFor(originalSlug)`. `scripts/seed.ts` inserts `60a-3.1`.
   Built: all loaders return public data only (no owner, editor emails or `createdBy`, for anyone); edit mode gets its own loader in Phase 5. `getArchive` keeps every task, however old, and an archive keeps its thread's `_id` so ticks still match; the board itself still hides tasks > 24 h past due, so T5.5 must turn that off for archives. Sample thread: `npm run db:seed` (add or refresh) and `npm run db:seed:remove` (`scripts/db-seed.mts`); it never touches a thread with a real owner.
-- [ ] **T3.3** `/[slug]/page.tsx`: lowercase redirect, renders the Board with real data. `not-found.tsx` shows the archived notice if `latestArchiveFor` finds one, else "Nobody has made /60a yet. Create it?".
+- [x] **T3.3** `/[slug]/page.tsx`: lowercase redirect, renders the Board with real data. `not-found.tsx` shows the archived notice if `latestArchiveFor` finds one, else "Nobody has made /60a yet. Create it?".
+  Built: the page itself shows the "archived" and "nobody has made" notes (a `not-found` file can't know the address); `app/not-found.tsx` is the plain "Page not found" for addresses that can never be threads (draft rules in `lib/slug.ts`, settled at checkpoint 2). No "Create it" button until T4.3. A thread without a title shows its address in capitals. Loaders call `await io()` first, which Next.js requires before the MongoDB driver reads the clock. Because the page streams, redirects and "not found" happen in the browser with status 200 (Next.js adds `noindex`).
+  **Real data:** `npm run db:seed` now puts 60A's actual pending tasks at `/60a-3.3` (list in `scripts/db-seed.mts`); the old `/60a-3.1` sample is gone. Times are assumed (CTs 10:00 AM, rest 11:59 PM), and so is the web project's date. Still to come from you: CT syllabus and submission details, codes for AI Lab and Web.
 - [ ] **T3.4** `/api/threads/[slug]/version` + `usePolling`: every 5 s while visible, fetch the version; if it changed, `router.refresh()`. Pause when hidden; refetch on focus.
 - [ ] **T3.5** `scripts/backup.ts`: JSON export of `threads`, `archives`, `ticks`, `reports` (run manually or weekly).
 - 🛑 **Checkpoint 2**: settle slug rules and homepage copy.
@@ -277,7 +279,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - 🛑 **Checkpoint 4**: full review before going live.
 
 ### Phase 8: Deploy
-- [ ] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL. Before launch, run `npm run db:seed:remove` so the sample doesn't occupy `/60a-3.1`.
+- [ ] **T8.1** Push to GitHub, import in Vercel, set env vars, `BETTER_AUTH_URL` = production URL. Before launch, hand the seeded `/60a-3.3` thread to a real owner (admin "Take over", T6.3), or remove it with `npm run db:seed:remove` and recreate it on the site.
 - [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); publish the consent screen.
 - [ ] **T8.3** Attach `mu-whatsleft.com` (when bought); verify the Resend domain sender.
 

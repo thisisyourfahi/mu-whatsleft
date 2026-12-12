@@ -11,7 +11,9 @@ import { z } from "zod";
 const schema = z.object({
   MONGODB_URI: z
     .string()
-    .regex(/^mongodb(\+srv)?:\/\//, "must start with mongodb:// or mongodb+srv://"),
+    .regex(/^mongodb(\+srv)?:\/\//, "must start with mongodb:// or mongodb+srv://")
+    // e.g. a line ending in "" instead of ": Next.js keeps the extra one
+    .regex(/^[^\s"]+$/, "contains a stray quotation mark or space"),
   BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
   BETTER_AUTH_URL: z.url("must be a full URL like http://localhost:3000"),
   GOOGLE_CLIENT_ID: z.string().min(1, "is empty"),
