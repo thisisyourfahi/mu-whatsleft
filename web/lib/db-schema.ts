@@ -39,7 +39,11 @@ export const INDEXES: Readonly<Record<string, IndexDescription[]>> = {
     { key: { editorEmails: 1 } },
   ],
   ticks: [{ key: { userId: 1, threadKey: 1 }, unique: true }],
-  reports: [{ key: { status: 1, createdAt: 1 } }],
+  reports: [
+    { key: { status: 1, createdAt: 1 } },
+    // Only those that were dealt with have an expiresAt; open ones stay.
+    { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
+  ],
   /** How often people did something lately (lib/limits.ts); deleted automatically. */
   limits: [{ key: { expiresAt: 1 }, expireAfterSeconds: 0 }],
 

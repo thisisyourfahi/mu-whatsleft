@@ -27,6 +27,8 @@ export type ReportDoc = {
   reporterId: string | null;
   status: "open" | "dismissed" | "actioned";
   createdAt: Date;
+  /** Set once an admin has dealt with it: when it's deleted (lib/admin.ts). */
+  expiresAt?: Date;
 };
 
 export type ReportOutcome = "done" | "duplicate" | "too-many" | "not-allowed" | "no-thread";

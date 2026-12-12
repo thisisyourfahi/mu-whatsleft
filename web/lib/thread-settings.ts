@@ -117,7 +117,7 @@ export const removeEditor = (person: CurrentUser, threadKey: unknown, email: str
   });
 
 /** Do several writes as one: if something fails halfway, the database undoes them all. */
-const allOrNothing = <T>(work: (session: ClientSession) => Promise<T>): Promise<T> =>
+export const allOrNothing = <T>(work: (session: ClientSession) => Promise<T>): Promise<T> =>
   getMongoClient().withSession((session) => session.withTransaction(() => work(session)));
 
 /** The same address is archived at most this often in one year. */

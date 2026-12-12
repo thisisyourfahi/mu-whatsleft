@@ -49,6 +49,21 @@ export function buildSlug({ department, batch, section, semester }: SlugParts): 
 
 export const isValidSlug = (slug: string) => parseSlug(slug) !== null;
 
+/**
+ * The board or archive address in something an admin typed or pasted: a whole
+ * link, "/archive/cse-60-a-3.3-2026" or just "CSE-60-a-3.3". Null if there's none.
+ */
+export function addressIn(typed: string): string | null {
+  const path = typed
+    .trim()
+    .toLowerCase()
+    .replace(/[?#].*$/, "")
+    .replace(/\/+$/, "");
+  const last = path.split("/").pop() ?? "";
+  const [, thread] = /^(.+?)(?:-\d{4}(?:-\d+)?)?$/.exec(last) ?? [];
+  return thread && isValidSlug(thread) ? last : null;
+}
+
 /** What to call a thread: its title, or its address written out ("CSE 60A · 3.3"). */
 export function threadTitle(thread: { title?: string; slug: string }): string {
   const title = thread.title?.trim();

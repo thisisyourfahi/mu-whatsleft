@@ -9,11 +9,12 @@ import {
   renameThreadAction,
   type EditResult,
 } from "@/app/[slug]/actions";
-import { checkEmail, checkTitle, isAddressOf, MAX_EMAIL_LENGTH, MAX_TITLE_LENGTH } from "@/lib/settings-fields";
+import { checkEmail, checkTitle, MAX_EMAIL_LENGTH, MAX_TITLE_LENGTH } from "@/lib/settings-fields";
 import { threadTitle } from "@/lib/slug";
 import type { Settings } from "@/lib/thread-settings";
-import { BUTTON, Field, FIELD } from "./BatchFields";
-import { LINK, NoteLine, Question, SECOND_BUTTON, Sheet, useEdit, type Note } from "./Sheet";
+import { Field, FIELD } from "./BatchFields";
+import { DeleteForm } from "./DeleteForm";
+import { LINK, NoteLine, Question, Sheet, useEdit, type Note } from "./Sheet";
 
 const SECTION = "flex flex-col gap-3 border-t-2 border-ink/15 pt-4";
 const SMALL_BUTTON =
@@ -268,8 +269,6 @@ function Editors({
 function EndOfBoard({ threadKey, settings: { slug, tasks, canArchive, canDelete }, onUnsaved }: PartProps) {
   const router = useRouter();
   const [asking, setAsking] = useState<"archive" | "delete" | null>(null);
-  const [typed, setTyped] = useState("");
-  const [error, setError] = useState<string>();
   const { busy, note, run } = useEdit();
 
   const send = (action: () => Promise<EditResult>) =>
@@ -322,60 +321,15 @@ function EndOfBoard({ threadKey, settings: { slug, tasks, canArchive, canDelete 
 
   return (
     <section className={SECTION}>
-      <form
-        noValidate
-        className="flex flex-col gap-3 rounded-note border-2 border-danger p-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (busy) return;
-          if (!isAddressOf(slug, typed)) return setError(`Type ${slug} to delete the board.`);
-          send(() => deleteThreadAction(threadKey, typed));
-        }}
-      >
-        <p className="wrap-anywhere">
-          <strong>Delete this board for good?</strong> Its{" "}
-          {tasks > 0 && `${tasks} ${tasks === 1 ? "task" : "tasks"} and `}everyone&rsquo;s ticks go with it, and it
-          can&rsquo;t be undone.
-        </p>
-        <Field label={`Type the board's address to confirm: ${slug}`} error={error}>
-          {(aria) => (
-            <input
-              {...aria}
-              name="confirm"
-              autoFocus
-              className={`${FIELD} min-h-11`}
-              value={typed}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              onChange={(e) => {
-                setTyped(e.target.value);
-                onUnsaved(e.target.value !== "");
-                setError(undefined);
-              }}
-            />
-          )}
-        </Field>
-        <NoteLine note={note} />
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            className={SECOND_BUTTON}
-            disabled={busy}
-            onClick={() => {
-              setAsking(null);
-              setTyped("");
-              setError(undefined);
-              onUnsaved(false);
-            }}
-          >
-            Keep it
-          </button>
-          <button type="submit" className={BUTTON} disabled={busy}>
-            {busy ? "Deleting…" : "Delete"}
-          </button>
-        </div>
-      </form>
+      <DeleteForm
+        address={slug}
+        tasks={tasks}
+        busy={busy}
+        note={note}
+        onUnsaved={onUnsaved}
+        onKeep={() => setAsking(null)}
+        onDelete={(typed) => send(() => deleteThreadAction(threadKey, typed))}
+      />
     </section>
   );
 }

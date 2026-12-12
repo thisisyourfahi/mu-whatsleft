@@ -1,6 +1,6 @@
 # MU What's Left: progress
 
-As of 12 Dec 2026, after T6.1 (reporting a board). Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+As of 12 Dec 2026, after T6.3 (the admin page; T6.2 was skipped for now). Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 One public board per batch and semester (`/cse-60-a-3.3`) showing every pending task as a card on a cork board, in deadline order, with live countdowns. Not a to-do app.
 
@@ -31,14 +31,16 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 - **Homepage redesign** (between phases): cards that explain the site, with the form on the back of a dark one
 - **Phase 6:**
   - T6.1 reporting a board: "report" in the footer, saved in `reports`
+  - T6.3 `/admin`: open reports, and dismiss, delete or take over any board
 
-484 tests, typecheck, lint and build pass.
+524 tests, typecheck, lint and build pass.
 
 ## Pick up here
 
-1. Everything up to T5.5 is pushed to GitHub (`origin`, a public repository). The homepage redesign and T6.1 are committed, not pushed. The timer on its "Tap a card once to flip it" card stays (decided 2026-12-12). Commit and push only when the user asks.
+1. Everything up to T5.5 is pushed to GitHub (`origin`, a public repository). The homepage redesign, T6.1 and T6.3 are committed, not pushed. The timer on the homepage's "Tap a card once to flip it" card stays (decided 2026-12-12). Commit and push only when the user asks.
 2. T6.1 is done. The report panel's signed-in wording hasn't been seen with a real account.
-3. **T6.2** (emailing reports) is next. It needs a Resend key and `ADMIN_EMAILS` in `.env.local`. Until then, nobody is told about a new report.
+3. T6.3 is done, tested with a throwaway admin but not yet with the user's account. `/admin` works only once the user puts their Google email in `ADMIN_EMAILS` (in `web/.env.local`, then restart the dev server). It isn't set yet, so nobody is an admin.
+4. **T6.2** (emailing reports) is next. It also needs a Resend key. Suggested, not decided: leave the reporter's name out of the email, and send one email per report. Until then, admins have to look at `/admin`.
 
 ## Key decisions
 
@@ -59,6 +61,7 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 | Rights | Editors do everything except archive and delete. Editors can remove themselves and each other. Deleting a board needs its address typed. Max 10 threads per person, 100 tasks and 20 editors per thread, 60 edits a minute. Editors and admins count only with an email Google has verified |
 | Archiving | Creator only, asks first, no undo. Address plus year ("-2" if taken). Every task stays, ticks still work, the old address is free for anyone |
 | Reports | Anyone, signed in or not, also on archives. A signed-in person's account goes with the report, and the panel says so. 3 an hour per person, the same board once. Signed-out people are counted by a scrambled IP, deleted within about an hour, never saved with the report |
+| Admin page | Only for `ADMIN_EMAILS`; everyone else sees "Page not found". Any board or archive can be opened by address. Taking over removes the old creator and all editors, keeps the tasks. Reports are deleted 90 days after they're dealt with |
 | Live updates | Check a version number every 5 s; once a minute when idle; paused when hidden |
 
 ## File structure
@@ -67,17 +70,18 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 docs/            BUILD_PLAN.md (tasks, decisions), OVERVIEW.md (short, for the user)
 backups/         gitignored
 web/
-  app/           page (home), new/ (page + actions), [slug]/ (page + actions), demo/, not-found
+  app/           page (home), new/ (page + actions), [slug]/ (page + actions), demo/, admin/ (page + actions), not-found
                  archive/[archiveSlug] (read-only board)
                  api/auth/[...all], api/threads/[slug]/version, api/ticks/[threadKey]
   components/    Board, TaskCard, Countdown, LiveUpdates, AccountLink, BatchFields,
                  CreateThreadForm, YourThreads, PaperNote,
                  BoardFooter, ReportLink,
                  HomeCards (homepage), HomeCard, FindCard, FindBoard (its form),
-                 EditMode, TaskForm, ThreadSettings, Sheet (shared panel), use*.ts hooks
+                 EditMode, TaskForm, ThreadSettings, DeleteForm, Sheet (shared panel),
+                 AdminBoards, OpenBoardForm (admin page), use*.ts hooks
   lib/           pure rules:  slug, new-thread, board, look, time, task, task-fields, settings-fields, report-fields, ticks, tick-sync, poller, backup
                  server only: db, env, auth, threads (loading), create-thread, save-ticks, permissions,
-                              edit-tasks, thread-settings, report-thread, limits
+                              edit-tasks, thread-settings, report-thread, admin, limits
                  sign-in:     auth-options (rules), auth-client (browser requests)
   scripts/       db-setup, db-seed, db-backup, db-restore (share with-db)
   tests/         Vitest, one file per area
@@ -92,6 +96,7 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 - Call `await io()` before any database query or clock read; put request-time parts in `<Suspense>`.
 - Dev and build use `--webpack`; Turbopack didn't reload Tailwind changes.
 - Streamed pages redirect and show "not found" with status 200. That's expected.
+- Constants from a `"use client"` file (e.g. `FIELD`) can't be used in a server component: types and lint don't catch it, the styling just disappears.
 
 **Data**
 - Every write to a thread must `$inc: { version: 1 }`, or open boards won't notice.
@@ -111,7 +116,7 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 
 ## Next steps
 
-1. **Phase 6**, the rest: T6.2 emails, T6.3 `/admin`. Needs a Resend key and `ADMIN_EMAILS`.
+1. **Phase 6**, the rest: T6.2 emails. Needs a Resend key and `ADMIN_EMAILS`.
 2. **Phase 7:** link previews, empty and error pages, clickable links, accessibility, security headers. 🛑 Checkpoint 4.
 3. **Phase 8:** Vercel, domain. In Google Cloud: app name "MU What's Left" (it showed "pawsome"), production redirect address, publish the app.
 
