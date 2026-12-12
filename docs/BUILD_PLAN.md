@@ -265,7 +265,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   | Demo link | Removed from the homepage; `/demo` itself stays for testing |
   | Times on our own board | Still unconfirmed guesses (CTs 10:00 AM, rest 11:59 PM, web project 20 Dec). Confirm before sharing the link |
 
-- [ ] **T3.6** Checkpoint 2 changes:
+- [x] **T3.6** Checkpoint 2 changes:
   1. `lib/slug.ts`: the new format and department list instead of the draft rules; build and split addresses (for the homepage fields and `/new`). Assumed limits: batch 1–999 without leading zeros, section one letter, semester 1.1–4.3. No reserved names needed any more: no page of ours can look like `cse-60-a-3.3`.
   2. A thread without a title shows "CSE 60A · 3.3".
   3. Move our board from `/60a-3.3` to `/cse-60-a-3.3`, keeping its ID so saved ticks survive; `db:seed` uses the new address.
@@ -273,7 +273,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 
 ### Phase 4: Sign-in, creating threads, tick sync
 - [ ] **T4.1** `lib/auth.ts` (Better Auth, Google, MongoDB adapter), `app/api/auth/[...all]/route.ts`, `lib/auth-client.ts`. Footer link: "sign in to sync ticks" ↔ "signed in as … · sign out".
-- [ ] **T4.2** `lib/slug.ts`: normalize, validate, reserved list. → Replaced by T3.6.
+- [x] **T4.2** `lib/slug.ts`: normalize, validate, reserved list. → Done in T3.6 (`parseSlug`, `buildSlug`, `DEPARTMENTS`, `SEMESTERS`).
 - [ ] **T4.3** `/new` + `createThread` action: sign-in gate, the same four fields as the homepage + optional title, duplicate key (Mongo 11000) → friendly "taken" message, max 10 active threads per user. Redirects to the new board. Adds the "Create it" button to the "Nobody has made …" note.
 - [ ] **T4.4** Home page: headline, four fields + "Show my board" (remembers the last choice), "Create a thread", "Your threads" (owned + editor-of, active + archived). Remove the demo link.
 - [ ] **T4.5** Tick sync: `ticks` collection; `toggleTick` action; on sign-in, merge local + server (union) and write both. When signed in, `useTicks` uses server state with optimistic local updates.

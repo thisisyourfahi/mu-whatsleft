@@ -30,7 +30,7 @@ const people = { ownerId: "owner-secret-id", editorEmails: ["private@example.com
 
 const threadDoc = {
   _id,
-  slug: "60a-3.1",
+  slug: "cse-60-a-3.3",
   title: "60A · 3.1",
   ...people,
   version: 7,
@@ -46,8 +46,8 @@ const threadDoc = {
 
 const archiveDoc = {
   _id,
-  archiveSlug: "60a-3.1-2026",
-  originalSlug: "60a-3.1",
+  archiveSlug: "cse-60-a-3.3-2026",
+  originalSlug: "cse-60-a-3.3",
   ...people,
   archivedAt: fromNow(-1),
   tasks: [task("b", -100), task("a", -200)],
@@ -61,31 +61,31 @@ beforeEach(() => {
 describe("getThreadBySlug", () => {
   it("returns tasks in deadline order, without those over 24 h past due", async () => {
     findOne.mockResolvedValue(threadDoc);
-    const thread = await getThreadBySlug("60a-3.1");
+    const thread = await getThreadBySlug("cse-60-a-3.3");
     expect(thread?.tasks.map((t) => t.id)).toEqual(["times-up", "soon", "later"]);
-    expect(thread).toMatchObject({ key: _id.toHexString(), slug: "60a-3.1", version: 7 });
+    expect(thread).toMatchObject({ key: _id.toHexString(), slug: "cse-60-a-3.3", version: 7 });
   });
 
   it("never includes the owner, editors' emails or who added a task", async () => {
     findOne.mockResolvedValue({ ...threadDoc, addedLater: "also-private" });
-    const thread = await getThreadBySlug("60a-3.1");
+    const thread = await getThreadBySlug("cse-60-a-3.3");
     expect(JSON.stringify(thread)).not.toMatch(/secret|private|createdBy|ownerId|editorEmails/);
     expect(Object.keys(thread!).sort()).toEqual(["key", "slug", "tasks", "title", "version"]);
   });
 
   it("doesn't even ask the database for them", async () => {
     findOne.mockResolvedValue(threadDoc);
-    await getThreadBySlug("60a-3.1");
+    await getThreadBySlug("cse-60-a-3.3");
     expect(collection).toHaveBeenCalledWith("threads");
     expect(findOne).toHaveBeenCalledWith(
-      { slug: "60a-3.1" },
+      { slug: "cse-60-a-3.3" },
       { projection: { ownerId: 0, editorEmails: 0, "tasks.createdBy": 0 } },
     );
   });
 
   it("keeps optional task details, and treats a stored null as missing", async () => {
     findOne.mockResolvedValue(threadDoc);
-    const tasks = (await getThreadBySlug("60a-3.1"))!.tasks;
+    const tasks = (await getThreadBySlug("cse-60-a-3.3"))!.tasks;
     expect(tasks.find((t) => t.id === "later")).toMatchObject({
       course: "CSE 331",
       type: "exam",
@@ -104,20 +104,20 @@ describe("getThreadBySlug", () => {
 describe("getThreadVersion", () => {
   it("fetches only the version, and returns only that and the thread's key", async () => {
     findOne.mockResolvedValue(threadDoc);
-    expect(await getThreadVersion("60a-3.1")).toEqual({ key: _id.toHexString(), version: 7 });
-    expect(findOne).toHaveBeenCalledWith({ slug: "60a-3.1" }, { projection: { version: 1 } });
+    expect(await getThreadVersion("cse-60-a-3.3")).toEqual({ key: _id.toHexString(), version: 7 });
+    expect(findOne).toHaveBeenCalledWith({ slug: "cse-60-a-3.3" }, { projection: { version: 1 } });
   });
 
   it("returns null when the thread is gone", async () => {
     findOne.mockResolvedValue(null);
-    expect(await getThreadVersion("60a-3.1")).toBeNull();
+    expect(await getThreadVersion("cse-60-a-3.3")).toBeNull();
   });
 });
 
 describe("getArchive", () => {
   it("keeps every task, however old, in deadline order, with nothing private", async () => {
     findOne.mockResolvedValue(archiveDoc);
-    const archive = await getArchive("60a-3.1-2026");
+    const archive = await getArchive("cse-60-a-3.3-2026");
     expect(archive?.tasks.map((t) => t.id)).toEqual(["a", "b"]);
     expect(archive?.key).toBe(_id.toHexString());
     expect(JSON.stringify(archive)).not.toMatch(/secret|private|createdBy|ownerId|editorEmails/);
@@ -132,11 +132,11 @@ describe("getArchive", () => {
 describe("latestArchiveFor", () => {
   it("asks for the newest archive of that address", async () => {
     findOne.mockResolvedValue(archiveDoc);
-    const latest = await latestArchiveFor("60a-3.1");
-    expect(findOne.mock.calls[0][0]).toEqual({ originalSlug: "60a-3.1" });
+    const latest = await latestArchiveFor("cse-60-a-3.3");
+    expect(findOne.mock.calls[0][0]).toEqual({ originalSlug: "cse-60-a-3.3" });
     expect(findOne.mock.calls[0][1]).toMatchObject({ sort: { archivedAt: -1 } });
     expect(latest).toEqual({
-      archiveSlug: "60a-3.1-2026",
+      archiveSlug: "cse-60-a-3.3-2026",
       title: undefined,
       archivedAt: archiveDoc.archivedAt,
     });

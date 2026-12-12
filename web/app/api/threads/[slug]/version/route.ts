@@ -2,7 +2,7 @@ import { isValidSlug } from "@/lib/slug";
 import { getThreadVersion } from "@/lib/threads";
 
 /**
- * GET /api/threads/60a-3.3/version → { key, version }, or null if there's no
+ * GET /api/threads/cse-60-a-3.3/version → { key, version }, or null if there's no
  * thread at this address (any more). Never cached: open boards ask every few
  * seconds whether they're still up to date.
  *

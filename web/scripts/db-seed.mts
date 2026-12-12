@@ -1,5 +1,5 @@
-// Puts 60A's real pending tasks at /60a-3.3, until threads can be created and
-// edited on the site itself (T4.3 and T5.3).
+// Puts CSE 60A's real pending tasks at /cse-60-a-3.3, until threads can be
+// created and edited on the site itself (T4.3 and T5.3).
 //
 //   npm run db:seed           add the thread, or reset it to the list below
 //   npm run db:seed:remove    delete it and free the address
@@ -17,7 +17,7 @@ import type { TaskDoc, ThreadDoc } from "../lib/threads.ts";
 import { dhakaToUtc } from "../lib/time.ts";
 import { withDb } from "./with-db.mts";
 
-const SLUG = "60a-3.3";
+const SLUG = "cse-60-a-3.3";
 const TITLE = "60A · 3.3";
 const SEED_OWNER = "sample";
 

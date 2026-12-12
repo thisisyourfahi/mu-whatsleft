@@ -11,7 +11,9 @@ import { getThreadBySlug, latestArchiveFor } from "@/lib/threads";
 const loadThread = cache(getThreadBySlug);
 
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
-  const slug = (await params).slug.toLowerCase();
+  const { slug } = await params;
+  // With capitals the page only redirects: keep the site's own title meanwhile.
+  if (slug !== slug.toLowerCase()) return {};
   const thread = isValidSlug(slug) ? await loadThread(slug) : null;
   if (!thread) return { title: "Not found · MU What's Left", robots: { index: false } };
   const title = threadTitle(thread);

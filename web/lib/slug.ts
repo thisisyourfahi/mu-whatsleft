@@ -1,25 +1,59 @@
 /**
- * Thread addresses (the "60a-3.3" in /60a-3.3).
+ * Thread addresses: department-batch-section-semester, always all four parts,
+ * e.g. "cse-60-a-3.3" for /cse-60-a-3.3 (decided at checkpoint 2).
  *
- * DRAFT rules, to be settled at checkpoint 2. T4.2 builds on this for
- * creating threads.
+ * The site's own pages (/new, /admin, /demo …) can never look like this, so
+ * there's no list of reserved names.
  */
 
-/** 2–32 characters: lowercase letters, digits, "." and "-", starting with a letter or digit. */
-const SLUG_PATTERN = /^[a-z0-9][a-z0-9.-]{1,31}$/;
+/** MU's departments, in the order shown in lists. To add one, add a line. */
+export const DEPARTMENTS = [
+  { code: "cse", name: "Computer Science & Engineering" },
+  { code: "swe", name: "Software Engineering" },
+  { code: "eee", name: "Electrical & Electronic Engineering" },
+  { code: "ds", name: "Data Science" },
+  { code: "bba", name: "Business Administration" },
+  { code: "law", name: "Law & Justice" },
+  { code: "eng", name: "English" },
+  { code: "eco", name: "Economics" },
+] as const;
 
-/** Addresses the site itself uses (or will), so they can never be a thread. */
-const RESERVED: ReadonlySet<string> = new Set([
-  "new", "api", "auth", "login", "logout", "me", "admin", "archive", "about",
-  "settings", "demo", "_next", "favicon.ico", "robots.txt", "sitemap.xml",
-]);
+/** Year.term, "1.1" to "4.3". */
+export const SEMESTERS = [1, 2, 3, 4].flatMap((year) => [1, 2, 3].map((term) => `${year}.${term}`));
 
-/** Could a thread live at this address? Expects lowercase. */
-export function isValidSlug(slug: string): boolean {
-  return SLUG_PATTERN.test(slug) && !RESERVED.has(slug);
+export type SlugParts = {
+  department: string;
+  /** "1" to "999", no leading zeros. */
+  batch: string;
+  /** One letter; a batch without sections uses "a". */
+  section: string;
+  semester: string;
+};
+
+const SLUG = /^([a-z]+)-([1-9]\d{0,2})-([a-z])-(\d\.\d)$/;
+
+/** The four parts of an address, or null if it can't be a thread's. Expects lowercase. */
+export function parseSlug(slug: string): SlugParts | null {
+  const match = SLUG.exec(slug);
+  if (!match) return null;
+  const [, department, batch, section, semester] = match;
+  if (!DEPARTMENTS.some((d) => d.code === department) || !SEMESTERS.includes(semester)) return null;
+  return { department, batch, section, semester };
 }
 
-/** What to call a thread: its title, or its address in capitals ("60A-3.3"). */
+/** Put an address together from form fields, or null if they don't make a valid one. */
+export function buildSlug({ department, batch, section, semester }: SlugParts): string | null {
+  const slug = [department, batch, section, semester].map((p) => p.trim().toLowerCase()).join("-");
+  return isValidSlug(slug) ? slug : null;
+}
+
+export const isValidSlug = (slug: string) => parseSlug(slug) !== null;
+
+/** What to call a thread: its title, or its address written out ("CSE 60A · 3.3"). */
 export function threadTitle(thread: { title?: string; slug: string }): string {
-  return thread.title?.trim() || thread.slug.toUpperCase();
+  const title = thread.title?.trim();
+  if (title) return title;
+  const parts = parseSlug(thread.slug);
+  if (!parts) return thread.slug.toUpperCase();
+  return `${parts.department} ${parts.batch}${parts.section} · ${parts.semester}`.toUpperCase();
 }
