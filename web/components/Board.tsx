@@ -19,7 +19,7 @@ type Props = {
   tasks: readonly Task[];
   /** Shown instead of cards when there are none. */
   emptyNote?: string;
-  /** Small print under the cards: the sign-in link (and "report" from T6.1). */
+  /** Small print under the cards: BoardFooter. */
   footer?: ReactNode;
   /**
    * For people who may edit this board: the tasks it no longer shows. Null for

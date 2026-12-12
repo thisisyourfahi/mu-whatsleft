@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Suspense } from "react";
-import { Account } from "@/components/Account";
 import { Board } from "@/components/Board";
+import { BoardFooter } from "@/components/BoardFooter";
 import { LiveUpdates } from "@/components/LiveUpdates";
 import { PaperButton, PaperLink, PaperNote } from "@/components/PaperNote";
 import { getCurrentUser } from "@/lib/auth";
@@ -54,17 +54,7 @@ async function Thread({ slug: typed }: { slug: string }) {
         tasks={thread.tasks}
         past={pastTasksForEditor(thread.key)}
         emptyNote={thread.isNew ? "No tasks yet." : undefined}
-        footer={
-          <div className="flex flex-col items-center gap-3">
-            {/* On its own, so the board never waits for the sign-in check. */}
-            <Suspense fallback={null}>
-              <Account threadKey={thread.key} />
-            </Suspense>
-            <p className="rounded-note bg-paper/80 px-3 py-1">
-              <PaperLink href="/">MU What&rsquo;s Left</PaperLink>
-            </p>
-          </div>
-        }
+        footer={<BoardFooter threadKey={thread.key} />}
       />
       <LiveUpdates slug={slug} threadKey={thread.key} version={thread.version} />
     </>

@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth";
 import {
   addTask,
@@ -11,6 +12,8 @@ import {
   type Outcome,
 } from "@/lib/edit-tasks";
 import { withinLimit } from "@/lib/limits";
+import { checkReason } from "@/lib/report-fields";
+import { REPORTS_PER_HOUR, reportThread, type ReportOutcome } from "@/lib/report-thread";
 import { checkEmail, checkTitle, MAX_EDITORS } from "@/lib/settings-fields";
 import { checkNewTask, checkTaskChanges, type TaskErrors } from "@/lib/task-fields";
 import {
@@ -26,7 +29,7 @@ import {
 import { isValidTickId } from "@/lib/ticks";
 
 /*
- * What editors do on a board. Anyone can send these requests without using our
+ * What people do on a board: editing it, and reporting it. Anyone can send these requests without using our
  * page, with anything in them, so nothing that comes in is trusted.
  */
 
@@ -161,4 +164,36 @@ export async function deleteThreadAction(threadKey: string, typedAddress: string
     const outcome = await deleteThread(person, threadKey, typedAddress);
     return outcome === "done" ? { goTo: "/" } : outcome;
   });
+}
+
+/* ───────────── Reporting (also used by archives) ───────────── */
+
+const REPORT_MESSAGES: Record<Exclude<ReportOutcome, "done">, string> = {
+  duplicate: "You've already reported this board. We'll look at it.",
+  "too-many": `That's ${REPORTS_PER_HOUR} reports within an hour, which is the most we take. Try again later.`,
+  "not-allowed": "You're an admin, so you can deal with this board yourself.",
+  "no-thread": "This board isn't here any more.",
+};
+
+/**
+ * Anyone may report a board. `named` is whether the panel said that their
+ * account goes with it; someone who signed in elsewhere since wasn't told.
+ */
+export async function reportThreadAction(
+  threadKey: string,
+  reason: string,
+  named: boolean,
+): Promise<EditResult> {
+  const checked = checkReason(reason);
+  if (!checked.ok) return { ok: false, message: checked.error };
+  const person = await getCurrentUser();
+  // Vercel sets this header itself, so a visitor can't make one up.
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || null;
+  try {
+    const outcome = await reportThread({ person, ip, named: named === true }, threadKey, checked.value);
+    return outcome === "done" ? { ok: true } : { ok: false, message: REPORT_MESSAGES[outcome] };
+  } catch (error) {
+    console.error("Couldn't save a report:", error);
+    return { ok: false, message: "That didn't work. Please try again in a moment." };
+  }
 }

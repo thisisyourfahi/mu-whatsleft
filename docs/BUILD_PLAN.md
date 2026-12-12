@@ -124,13 +124,13 @@ ticks {              // unique index: { userId, threadKey }
 }
 
 reports {            // index: { status, createdAt }
-  _id, threadId, slug, reason,          // reason ≤300
-  reporterKey,                          // hashed IP or userId
+  _id, threadId, path, reason,          // "/cse-60-a-3.3" when reported; reason ≤300
+  reporterId,                           // userId, or null if signed out
   status: "open" | "dismissed" | "actioned", createdAt
 }
 
 limits {             // deleted automatically at expiresAt
-  _id,                                  // "edit:<user id>:<minute>"
+  _id,                                  // "edit:<user id>:<minute>", "report:ip:<scrambled>:<hour>"
   count, expiresAt
 }
 
@@ -285,7 +285,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   Built: `lib/new-thread.ts` (form rules, shared by browser and server), `lib/create-thread.ts` (database), `app/new/actions.ts` (checks everything again), `components/CreateThreadForm.tsx`, `components/BatchFields.tsx` (the four fields, to reuse in T4.4). Fields travel in the address (`/new?department=cse&…`), so they survive signing in. Titles ≤ 40 characters. A new board says "No tasks yet" (`isNew`); a board whose tasks are all over still shows nothing until T7.2. Our own `/cse-60-a-3.3` stays with the seed script until edit mode (T5.3), then goes to your account.
 - [x] **T4.4** Home page: headline, four fields + "Show my board" (remembers the last choice), "Create a thread", "Your threads" (owned + editor-of, active + archived). Remove the demo link.
   Built: `app/page.tsx` (ready-made except for the signed-in parts), `components/FindBoard.tsx`, `components/YourThreads.tsx` (hidden when empty), `getThreadsOf` in `lib/threads.ts`, `lib/last-batch.ts` (remembers the choice on the device). Each board's footer links to the homepage. "N open" in the list counts deadlines still ahead. Archived threads link to `/archive/…`, which comes in T5.5.
-  **Redesigned (2026-12-12):** the single form became cards: slogan, find your board, flip, tick, sign in, create. Built: `components/HomeCards.tsx` (the cards and their text), `HomeCard.tsx` (one card), `FindCard.tsx` (the dark one; doesn't flip back by itself), `useFlip.ts` (shared with `TaskCard`), places per screen size in `globals.css` (`.home-grid`). Ticks on these cards aren't saved. Cards are back on their front after going to another page and back.
+  **Redesigned (2026-12-12):** the single form became cards: slogan, find your board, flip, tick, sign in, report (T6.1), create. Built: `components/HomeCards.tsx` (the cards and their text), `HomeCard.tsx` (one card), `FindCard.tsx` (the dark one; doesn't flip back by itself), `useFlip.ts` (shared with `TaskCard`), places per screen size in `globals.css` (`.home-grid`). Ticks on these cards aren't saved. Cards are back on their front after going to another page and back.
 - [x] **T4.5** Tick sync: `ticks` collection; `toggleTick` action; on sign-in, merge local + server (union) and write both. When signed in, `useTicks` uses server state with optimistic local updates.
   **Decided (2026-12-12):** ticks made while signed out are merged once per sign-in; signing out removes the account's ticks from that browser; other devices catch up when the board is opened or returned to, not every 5 s.
   Built: `lib/tick-sync.ts` (when and what to send; tested with several pretend devices), `lib/ticks.ts` (each board's saved ticks now remember what the account last had; the difference is what still has to be sent), `lib/save-ticks.ts` (database), `POST /api/ticks/[threadKey]` instead of a `toggleTick` action (one request sends and fetches, and survives closing the page), `useTickSync` and `signOutWithTicks` in `components/useTicks.ts`. A failed save stays on the device and is tried again after 30 s, when the connection returns, or at the next visit. Only tasks that exist on the board can be saved. If a sign-in runs out by itself, the ticks stay visible and are sent at the next sign-in. Boards say "sign in to sync ticks"; the homepage keeps "sign in".
@@ -319,7 +319,9 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   Built: `archiveThread` in `lib/thread-settings.ts`, "Archive this board" in the settings, `app/archive/[archiveSlug]/page.tsx`. The year is Bangladesh's. The thread is taken out and copied in one transaction, so a last-second edit isn't lost and archiving twice at once can't happen. An archive shows "Archived 12 December 2026" instead of "N left", and every task, so most cards are grey with "Time's up". The note at the old address also links to "Make a new board here". Edits that move someone off the board return `goTo`. **For T6.3:** nobody can delete or change an archive on the site yet, not even an admin.
 
 ### Phase 6: Moderation
-- [ ] **T6.1** Footer "report" link → small dialog (reason ≤300) → `reportThread` action. Max 3 reports/hour per reporter, deduplicated per thread. Also add the homepage's "See something wrong?" card (agreed 2026-12-12; left out until boards have the link).
+- [x] **T6.1** Footer "report" link → small dialog (reason ≤300) → `reportThread` action. Max 3 reports/hour per reporter, deduplicated per thread. Also add the homepage's "See something wrong?" card.
+  **Decided (2026-12-12):** no sign-in needed; archives can be reported too; a signed-in person's report is saved with their account (the panel says that admins will see their name and email); a signed-out person is only counted, by a scrambled IP address that's deleted within about an hour and never saved with the report.
+  Built: `components/BoardFooter.tsx` (shared by boards and archives), `components/ReportLink.tsx` (link and panel), `reportThreadAction` in `app/[slug]/actions.ts`, `lib/report-thread.ts` (limits and saving), `lib/report-fields.ts`, tests in `tests/report.test.ts`. "An hour" is a clock hour, like the edit limit. People on one network (e.g. the campus Wi-Fi) share the limit while signed out. Admins don't see the link. **For T6.3:** `path` is where the board was when reported; find it by `threadId`, which archiving keeps. `reporterId` is null for signed-out people.
 - [ ] **T6.2** `lib/email.ts`: email every `ADMIN_EMAILS` address via Resend with the thread link, reason and time. If email fails, the report is still saved.
 - [ ] **T6.3** `/admin` (admin only, else 404): open reports → Dismiss / Delete thread / Take over (admin becomes owner) / Open thread. Should also be able to delete an archive (T5.5).
 

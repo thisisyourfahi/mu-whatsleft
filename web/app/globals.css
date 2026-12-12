@@ -281,7 +281,8 @@ body {
 .home-find { grid-area: span 3 / span 3; }
 .home-flip { grid-area: span 3 / span 2; }
 .home-tick { grid-area: span 3 / span 1; }
-.home-signin { grid-area: span 2 / span 3; }
+.home-signin { grid-area: span 3 / span 2; }
+.home-report { grid-area: span 3 / span 1; }
 .home-create { grid-area: span 2 / span 3; }
 
 @media (min-width: 640px) {
@@ -289,7 +290,8 @@ body {
   .home-find { grid-area: 3 / 3 / span 7 / span 3; }
   .home-flip { grid-area: 3 / 1 / span 4 / span 2; }
   .home-tick { grid-area: 7 / 1 / span 3 / span 2; }
-  .home-signin { grid-area: 10 / 1 / span 3 / span 3; }
+  .home-signin { grid-area: 10 / 1 / span 3 / span 2; }
+  .home-report { grid-area: 10 / 3 / span 3 / span 1; }
   .home-create { grid-area: 10 / 4 / span 3 / span 2; }
 }
 
@@ -298,8 +300,9 @@ body {
   .home-find { grid-area: 1 / 4 / span 7 / span 3; }
   .home-flip { grid-area: 4 / 1 / span 4 / span 2; }
   .home-tick { grid-area: 4 / 3 / span 4 / span 1; }
-  .home-signin { grid-area: 1 / 7 / span 4 / span 2; }
-  .home-create { grid-area: 5 / 7 / span 3 / span 2; }
+  .home-signin { grid-area: 1 / 7 / span 3 / span 2; }
+  .home-report { grid-area: 4 / 7 / span 2 / span 2; }
+  .home-create { grid-area: 6 / 7 / span 2 / span 2; }
 }
 
 .home-title {
@@ -313,8 +316,13 @@ body {
   font-size: clamp(1.5rem, min(11cqi, 21cqb), 2.4rem);
 }
 
+/* One column wide on phones. */
+:is(.home-tick, .home-report) .home-title {
+  font-size: clamp(0.8rem, 13.5cqi, 1.4rem);
+}
+
 .home-back {
-  font-size: clamp(0.8rem, min(7.5cqi, 11cqb), 1.1rem);
+  font-size: clamp(0.8rem, min(7cqi, 11cqb), 1.1rem);
   line-height: 1.3;
 }
 

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Suspense } from "react";
-import { Account } from "@/components/Account";
 import { Board } from "@/components/Board";
-import { PaperLink } from "@/components/PaperNote";
+import { BoardFooter } from "@/components/BoardFooter";
 import { threadTitle } from "@/lib/slug";
 import { getArchive } from "@/lib/threads";
 import { formatDay } from "@/lib/time";
@@ -48,17 +47,7 @@ async function Archive({ slug: typed }: { slug: string }) {
       tasks={archive.tasks}
       archivedOn={formatDay(archive.archivedAt)}
       emptyNote="It had no tasks."
-      footer={
-        <div className="flex flex-col items-center gap-3">
-          {/* Ticks still work here, and still follow the account. */}
-          <Suspense fallback={null}>
-            <Account threadKey={archive.key} />
-          </Suspense>
-          <p className="rounded-note bg-paper/80 px-3 py-1">
-            <PaperLink href="/">MU What&rsquo;s Left</PaperLink>
-          </p>
-        </div>
-      }
+      footer={<BoardFooter threadKey={archive.key} />}
     />
   );
 }

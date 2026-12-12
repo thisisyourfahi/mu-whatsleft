@@ -12,7 +12,7 @@ import { useNow } from "./useNow";
 const Title = ({ children }: { children: ReactNode }) => <p className="home-title">{children}</p>;
 
 /**
- * What the site does, as a board of its own (the report card comes with T6.1).
+ * What the site does, as a board of its own.
  * `signIn` is a SignInCard, passed in because who's signed in follows later.
  */
 export function HomeCards({ signIn }: { signIn: ReactNode }) {
@@ -62,6 +62,13 @@ export function HomeCards({ signIn }: { signIn: ReactNode }) {
         back={<p>Ticked cards fade. Only you see your ticks.</p>}
       />
       {signIn}
+      <HomeCard
+        place="report"
+        color="exam"
+        tilt={-1}
+        front={<Title>See something wrong?</Title>}
+        back={<p>Every board has a report link at the bottom.</p>}
+      />
       <HomeCard
         place="create"
         color="ct"
