@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getArchive, getThreadBySlug, latestArchiveFor } from "@/lib/threads";
+import { getArchive, getThreadBySlug, getThreadVersion, latestArchiveFor } from "@/lib/threads";
 
 // A stand-in database that returns whole documents, private fields included,
 // as if the query had forgotten to leave them out. So these tests check the
@@ -98,6 +98,19 @@ describe("getThreadBySlug", () => {
   it("returns null when there's no such thread", async () => {
     findOne.mockResolvedValue(null);
     expect(await getThreadBySlug("nope")).toBeNull();
+  });
+});
+
+describe("getThreadVersion", () => {
+  it("fetches only the version, and returns only that and the thread's key", async () => {
+    findOne.mockResolvedValue(threadDoc);
+    expect(await getThreadVersion("60a-3.1")).toEqual({ key: _id.toHexString(), version: 7 });
+    expect(findOne).toHaveBeenCalledWith({ slug: "60a-3.1" }, { projection: { version: 1 } });
+  });
+
+  it("returns null when the thread is gone", async () => {
+    findOne.mockResolvedValue(null);
+    expect(await getThreadVersion("60a-3.1")).toBeNull();
   });
 });
 

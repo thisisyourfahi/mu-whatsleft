@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Suspense } from "react";
 import { Board } from "@/components/Board";
+import { LiveUpdates } from "@/components/LiveUpdates";
 import { PaperLink, PaperNote } from "@/components/PaperNote";
 import { isValidSlug, threadTitle } from "@/lib/slug";
 import { getThreadBySlug, latestArchiveFor } from "@/lib/threads";
@@ -40,7 +41,12 @@ async function Thread({ slug: typed }: { slug: string }) {
 
   const thread = await loadThread(slug);
   if (!thread) return <NoThread slug={slug} />;
-  return <Board threadKey={thread.key} title={threadTitle(thread)} tasks={thread.tasks} />;
+  return (
+    <>
+      <Board threadKey={thread.key} title={threadTitle(thread)} tasks={thread.tasks} />
+      <LiveUpdates slug={slug} threadKey={thread.key} version={thread.version} />
+    </>
+  );
 }
 
 /** Nothing at this address now: it was archived, or nobody has made it yet. */

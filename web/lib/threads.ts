@@ -98,6 +98,21 @@ export async function getThreadBySlug(slug: string): Promise<PublicThread | null
 }
 
 /**
+ * Which thread is at this address and how often it has changed, or null if
+ * there's none. Open boards ask this every few seconds (T3.4), so it fetches
+ * as little as possible.
+ */
+export async function getThreadVersion(
+  slug: string,
+): Promise<Pick<PublicThread, "key" | "version"> | null> {
+  await io();
+  const doc = await getDb()
+    .collection<ThreadDoc>("threads")
+    .findOne<Pick<ThreadDoc, "_id" | "version">>({ slug }, { projection: { version: 1 } });
+  return doc && { key: doc._id.toHexString(), version: doc.version };
+}
+
+/**
  * One archived board, or null. Keeps every task, however old: it's the record
  * of a finished semester, so hiding past tasks would leave it empty.
  */
