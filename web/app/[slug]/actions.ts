@@ -15,6 +15,7 @@ import { checkEmail, checkTitle, MAX_EDITORS } from "@/lib/settings-fields";
 import { checkNewTask, checkTaskChanges, type TaskErrors } from "@/lib/task-fields";
 import {
   addEditor,
+  archiveThread,
   deleteThread,
   getSettings,
   removeEditor,
@@ -30,7 +31,11 @@ import { isValidTickId } from "@/lib/ticks";
  */
 
 export type EditResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /** The board isn't at this address any more: go here instead. */
+      goTo?: string;
+    }
   | {
       ok: false;
       errors?: TaskErrors;
@@ -54,15 +59,14 @@ const MESSAGES: Record<Exclude<Outcome | SettingsOutcome, "done">, string> = {
 
 /**
  * What every edit has in common. Shows the result on the editor's own board at
- * once, unless the page is `leaving` it.
+ * once, unless they're about to leave it.
  */
 async function edit(
-  work: (person: CurrentUser) => Promise<Outcome | SettingsOutcome>,
-  { leaving = false } = {},
+  work: (person: CurrentUser) => Promise<Outcome | SettingsOutcome | { goTo: string }>,
 ): Promise<EditResult> {
   const person = await getCurrentUser();
   if (!person) return { ok: false, message: SIGNED_OUT };
-  let outcome: Outcome | SettingsOutcome;
+  let outcome: Awaited<ReturnType<typeof work>>;
   try {
     if (!(await withinLimit(`edit:${person.id}`, EDITS_PER_MINUTE, 60_000))) {
       return { ok: false, message: "That's a lot of edits at once. Try again in a minute." };
@@ -72,8 +76,9 @@ async function edit(
     console.error("Couldn't save an edit:", error);
     return { ok: false, message: "That didn't work. Please try again in a moment." };
   }
+  if (typeof outcome === "object") return { ok: true, goTo: outcome.goTo };
   // Also when it failed: the board they're looking at is out of date then.
-  if (!(leaving && outcome === "done")) refresh();
+  refresh();
   return outcome === "done" ? { ok: true } : { ok: false, message: MESSAGES[outcome] };
 }
 
@@ -143,7 +148,17 @@ export async function removeEditorAction(threadKey: string, email: string): Prom
   return edit((person) => removeEditor(person, threadKey, checked.value));
 }
 
-/** `typedAddress` is what the person typed to confirm. The page then leaves the board. */
+export async function archiveThreadAction(threadKey: string): Promise<EditResult> {
+  return edit(async (person) => {
+    const outcome = await archiveThread(person, threadKey);
+    return typeof outcome === "object" ? { goTo: `/archive/${outcome.archiveSlug}` } : outcome;
+  });
+}
+
+/** `typedAddress` is what the person typed to confirm. */
 export async function deleteThreadAction(threadKey: string, typedAddress: string): Promise<EditResult> {
-  return edit((person) => deleteThread(person, threadKey, typedAddress), { leaving: true });
+  return edit(async (person) => {
+    const outcome = await deleteThread(person, threadKey, typedAddress);
+    return outcome === "done" ? { goTo: "/" } : outcome;
+  });
 }

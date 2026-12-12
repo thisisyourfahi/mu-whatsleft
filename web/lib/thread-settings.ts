@@ -1,14 +1,16 @@
 import "server-only";
+import { MongoServerError, type ClientSession } from "mongodb";
 import { io } from "next/cache";
 import type { CurrentUser } from "./auth";
 import { getDb, getMongoClient } from "./db";
 import { can, roleFor, verifiedEmail, type Action } from "./permissions";
 import type { TicksDoc } from "./save-ticks";
 import { isAddressOf, MAX_EDITORS } from "./settings-fields";
-import { toThreadId, type ThreadDoc } from "./threads";
+import { toThreadId, type ArchiveDoc, type ThreadDoc } from "./threads";
+import { utcToDhaka } from "./time";
 
 /*
- * A board's settings: its title, its editors, and deleting it. Every function
+ * A board's settings: its title, its editors, archiving and deleting it. Every function
  * here checks for itself that this person may do this to this thread. The
  * caller has checked the values (lib/settings-fields.ts).
  *
@@ -22,6 +24,7 @@ export type Settings = {
   editors: string[];
   /** This person's address if it's the list that lets them edit. */
   yourEmail: string | null;
+  canArchive: boolean;
   canDelete: boolean;
   /** Including those no longer shown. */
   tasks: number;
@@ -70,6 +73,7 @@ export async function getSettings(person: CurrentUser, threadKey: unknown): Prom
       title: thread.title ?? "",
       editors: thread.editorEmails,
       yourEmail: role === "editor" ? verifiedEmail(person) : null,
+      canArchive: can(role, "archiveThread"),
       canDelete: can(role, "deleteThread"),
       tasks: thread.tasks.length,
     };
@@ -112,20 +116,68 @@ export const removeEditor = (person: CurrentUser, threadKey: unknown, email: str
     return matchedCount ? "done" : "no-thread";
   });
 
+/** Do several writes as one: if something fails halfway, the database undoes them all. */
+const allOrNothing = <T>(work: (session: ClientSession) => Promise<T>): Promise<T> =>
+  getMongoClient().withSession((session) => session.withTransaction(() => work(session)));
+
+/** The same address is archived at most this often in one year. */
+const MAX_SAME_NAME = 20;
+
 /**
- * Delete a board and everyone's ticks for it, for good. Both or neither: if
- * something fails halfway, the database undoes the first half.
+ * Move a board to the archive, which frees its address. The archive's own
+ * address is the old one plus the year ("cse-60-a-3.3-2026"), and "-2", "-3" …
+ * if that's taken. It keeps the board's _id, so everyone's ticks still match.
  */
+export const archiveThread = (person: CurrentUser, threadKey: unknown) =>
+  ifAllowed(person, threadKey, "archiveThread", async ({ _id }): Promise<{ archiveSlug: string } | Refusal> => {
+    const archivedAt = new Date();
+    const year = utcToDhaka(archivedAt).date.slice(0, 4);
+
+    const moveTo = (suffix: string) =>
+      allOrNothing(async (session) => {
+        // Taken out and copied in one step, so an edit made a moment ago is in
+        // the copy, and of two people archiving at once only one succeeds.
+        const thread = await threads().findOneAndDelete({ _id }, { session });
+        if (!thread) return "no-thread";
+        const archiveSlug = `${thread.slug}-${year}${suffix}`;
+        await getDb()
+          .collection<ArchiveDoc>("archives")
+          .insertOne(
+            {
+              _id,
+              archiveSlug,
+              originalSlug: thread.slug,
+              ...(thread.title ? { title: thread.title } : {}),
+              ownerId: thread.ownerId,
+              editorEmails: thread.editorEmails,
+              tasks: thread.tasks,
+              archivedAt,
+            },
+            { session },
+          );
+        return { archiveSlug };
+      });
+
+    for (let n = 1; ; n++) {
+      try {
+        return await moveTo(n === 1 ? "" : `-${n}`);
+      } catch (error) {
+        // 11000: that address is taken. The thread is back where it was.
+        const isTaken = error instanceof MongoServerError && error.code === 11000;
+        if (!isTaken || n === MAX_SAME_NAME) throw error;
+      }
+    }
+  });
+
+/** Delete a board and everyone's ticks for it, for good. */
 export const deleteThread = (person: CurrentUser, threadKey: unknown, typedAddress: unknown) =>
   ifAllowed(person, threadKey, "deleteThread", async ({ _id, slug }): Promise<SettingsOutcome> => {
     if (!isAddressOf(slug, typedAddress)) return "not-confirmed";
-    await getMongoClient().withSession((session) =>
-      session.withTransaction(async () => {
-        await threads().deleteOne({ _id }, { session });
-        await getDb()
-          .collection<TicksDoc>("ticks")
-          .deleteMany({ threadKey: _id.toHexString() }, { session });
-      }),
-    );
+    await allOrNothing(async (session) => {
+      await threads().deleteOne({ _id }, { session });
+      await getDb()
+        .collection<TicksDoc>("ticks")
+        .deleteMany({ threadKey: _id.toHexString() }, { session });
+    });
     return "done";
   });

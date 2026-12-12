@@ -313,12 +313,14 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [x] **T5.4** `ThreadSettings` panel: rename, editor list (invite/remove by email; the creator can't be removed), Archive (creator), Delete (creator, typed confirmation). Deleting a thread also deletes everyone's `ticks` for it (same for T6.3).
   **Decided (2026-12-12):** at most 20 editors per board; editors see each other's addresses, visitors never do; deleting needs the board's address typed.
   Built: `components/ThreadSettings.tsx` (each part saves on its own), `lib/thread-settings.ts` (database), `lib/settings-fields.ts` (what's valid), actions in `app/[slug]/actions.ts`. The panel, "are you sure?" box and sending of edits are shared with the task form in `components/Sheet.tsx`. Editors' addresses are fetched when the panel opens, so they aren't part of any page; editors aren't told the creator's. Editors can remove themselves (asks first). Deleting the thread and its ticks is one transaction; afterwards the creator lands on the homepage. Changing editors raises the version, so a new editor's open board shows "Edit board" by itself. The Archive button comes with T5.5.
-- [ ] **T5.5** Archive: `archiveThread` copies the thread to `archives` as `<slug>-<year>` (+ collision suffix) and deletes it from `threads`, in a transaction. `/archive/[archiveSlug]` is a read-only board (no polling, no edit).
+- [x] **T5.5** Archive: `archiveThread` copies the thread to `archives` as `<slug>-<year>` (+ collision suffix) and deletes it from `threads`, in a transaction. `/archive/[archiveSlug]` is a read-only board (no polling, no edit).
+  **Decided (2026-12-12):** no undo, so it asks first (without typing the address); the old address is free for anyone; ticks are kept and still work on the archive.
+  Built: `archiveThread` in `lib/thread-settings.ts`, "Archive this board" in the settings, `app/archive/[archiveSlug]/page.tsx`. The year is Bangladesh's. The thread is taken out and copied in one transaction, so a last-second edit isn't lost and archiving twice at once can't happen. An archive shows "Archived 12 December 2026" instead of "N left", and every task, so most cards are grey with "Time's up". The note at the old address also links to "Make a new board here". Edits that move someone off the board return `goTo`. **For T6.3:** nobody can delete or change an archive on the site yet, not even an admin.
 
 ### Phase 6: Moderation
 - [ ] **T6.1** Footer "report" link → small dialog (reason ≤300) → `reportThread` action. Max 3 reports/hour per reporter, deduplicated per thread.
 - [ ] **T6.2** `lib/email.ts`: email every `ADMIN_EMAILS` address via Resend with the thread link, reason and time. If email fails, the report is still saved.
-- [ ] **T6.3** `/admin` (admin only, else 404): open reports → Dismiss / Delete thread / Take over (admin becomes owner) / Open thread.
+- [ ] **T6.3** `/admin` (admin only, else 404): open reports → Dismiss / Delete thread / Take over (admin becomes owner) / Open thread. Should also be able to delete an archive (T5.5).
 
 ### Phase 7: Polish
 - [ ] **T7.1** `opengraph-image.tsx` per thread: "60A · 3.1 — 7 things left" on cork, for group-chat previews.

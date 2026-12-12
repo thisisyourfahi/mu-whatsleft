@@ -26,6 +26,11 @@ type Props = {
    * everyone else. A promise, so the board never waits for the sign-in check.
    */
   past?: Promise<Task[] | null>;
+  /**
+   * For an archived board: the day it was archived, shown instead of "N left".
+   * Its tasks all stay, however long ago they were due.
+   */
+  archivedOn?: string;
 };
 
 /**
@@ -41,9 +46,9 @@ type Props = {
  * - Editors get "Edit board". While editing, a tap on a card opens the form;
  *   flipping and ticking are off.
  */
-export function Board({ threadKey, title, tasks, emptyNote, footer, past }: Props) {
+export function Board({ threadKey, title, tasks, emptyNote, footer, past, archivedOn }: Props) {
   const now = useNow();
-  const shown = visibleTasks(tasks, now);
+  const shown = visibleTasks(tasks, archivedOn ? null : now);
   const { ticked, toggle } = useTicks(
     threadKey,
     shown.map((t) => t.id),
@@ -68,7 +73,7 @@ export function Board({ threadKey, title, tasks, emptyNote, footer, past }: Prop
           className="rotate-1 rounded-note bg-paper/90 px-4 py-1.5 text-lg font-bold shadow-pinned"
           aria-live="polite"
         >
-          {left} left
+          {archivedOn ? `Archived ${archivedOn}` : `${left} left`}
         </p>
         {hidden && (
           <EditBar editing={editing} onChange={setWantsToEdit} onSettings={() => setShowSettings(true)} />

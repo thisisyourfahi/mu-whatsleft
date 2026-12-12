@@ -3,6 +3,7 @@ import {
   countdownParts,
   dhakaToUtc,
   formatCountdown,
+  formatDay,
   formatDue,
   isDueSoon,
   isExpired,
@@ -131,5 +132,12 @@ describe("deadline states", () => {
     expect(isDueSoon(due, at(-24 * H + 1))).toBe(true);
     expect(isDueSoon(due, at(-1))).toBe(true);
     expect(isDueSoon(due, at(0))).toBe(false);
+  });
+});
+
+describe("formatDay", () => {
+  it("is the day in Bangladesh, with the year", () => {
+    expect(formatDay(new Date("2026-12-31T17:59:59Z"))).toBe("31 December 2026");
+    expect(formatDay(new Date("2026-12-31T18:00:00Z"))).toBe("1 January 2027");
   });
 });

@@ -1,6 +1,6 @@
 # MU What's Left: progress
 
-As of 12 Dec 2026, after T5.4. Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+As of 12 Dec 2026, after T5.5 (Phase 5 finished). Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 One public board per batch and semester (`/cse-60-a-3.3`) showing every pending task as a card on a cork board, in deadline order, with live countdowns. Not a to-do app.
 
@@ -22,17 +22,23 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
   - T4.4 homepage: find your board (four fields, remembered on the device), "Create a thread", "Your threads"
   - T4.5 tick sync: when signed in, ticks are saved to the account
   - Checkpoint 3 (edit mode; decisions below)
-- **Phase 5 so far:**
+- **Phase 5:**
   - T5.1 permissions: `roleFor` and `can`
   - T5.2 adding, changing, shuffling and deleting tasks (server side)
   - T5.3 edit mode on the board: add, change, shuffle, delete, past tasks
   - T5.4 board settings: title, editors, deleting the board
+  - T5.5 archiving: `/archive/cse-60-a-3.3-2026`, read-only
 
-453 tests, typecheck, lint and build pass.
+464 tests, typecheck, lint and build pass.
 
-## Current task: T5.5 archiving (proposed, waiting for a yes)
+## Pick up here
 
-"Archive this board" in the settings (creator only, asks first) moves the board to `/archive/<address>-<year>`: read-only, every task kept, ticks still work. The old address then shows "This thread was archived". Proposed: it can't be undone, and the address is free for a new board.
+1. **Everything up to T5.5 is committed and pushed** to GitHub (`origin`, a public repository). Commit and push only when the user asks.
+2. **T6.1 (reporting a board) is proposed and waits for a yes.** A small "report" link in every board's footer opens a panel for a reason (up to 300 characters). To confirm:
+   - No sign-in needed.
+   - At most 3 reports an hour per person. The same board again within that hour isn't saved twice.
+   - A signed-out person is counted by a scrambled form of their IP address, deleted after about an hour and never saved with the report. (We said we'd never keep IP addresses, so this needs a clear yes.)
+3. **T6.2** (emailing reports) needs a Resend key and `ADMIN_EMAILS` in `.env.local`.
 
 ## Key decisions
 
@@ -50,6 +56,7 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 | Tick sync | Ticks made signed out merge once, at sign-in. Signing out clears the account's ticks from that browser. Other devices catch up on open or return. Nobody else can see someone's ticks |
 | Privacy | Keep name, email, Google ID only. No picture, tokens, IP or browser. Nobody is shown the creator's email. Editors' emails are shown only to people who can edit that board, and only in its settings |
 | Rights | Editors do everything except archive and delete. Editors can remove themselves and each other. Deleting a board needs its address typed. Max 10 threads per person, 100 tasks and 20 editors per thread, 60 edits a minute. Editors and admins count only with an email Google has verified |
+| Archiving | Creator only, asks first, no undo. Address plus year ("-2" if taken). Every task stays, ticks still work, the old address is free for anyone |
 | Live updates | Check a version number every 5 s; once a minute when idle; paused when hidden |
 
 ## File structure
@@ -59,6 +66,7 @@ docs/            BUILD_PLAN.md (tasks, decisions), OVERVIEW.md (short, for the u
 backups/         gitignored
 web/
   app/           page (home), new/ (page + actions), [slug]/ (page + actions), demo/, not-found
+                 archive/[archiveSlug] (read-only board)
                  api/auth/[...all], api/threads/[slug]/version, api/ticks/[threadKey]
   components/    Board, TaskCard, Countdown, LiveUpdates, AccountLink, BatchFields,
                  CreateThreadForm, FindBoard, YourThreads, PaperNote,
@@ -90,7 +98,8 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 
 **Testing**
 - A hidden browser pane doesn't paint, so streamed content looks missing: take a screenshot first.
-- For a test person, use `http://selftest.localhost:3005` with a production build; cookies on `localhost` are shared across ports with the user's own sign-in. For a second person use another name, like `karim.localhost:3005`.
+- For signed-in checks: add throwaway users, sessions and a board (e.g. `eco-999-z-4.3`) straight to the database with a temporary script, sign the session cookie with `BETTER_AUTH_SECRET`, and remove it all afterwards. Compare collection counts before and after, and match only your own test addresses: real people use this database.
+- For a test person, use `http://selftest.localhost:3005` with a production build; cookies on `localhost` are shared across ports with the user's own sign-in. Use a new name for each person (`karim.localhost:3005`): a renewed sign-in cookie can't be replaced from the page.
 - Windows PowerShell 5.1: commit with `git commit -F <file>`; `Invoke-WebRequest` drops Cookie headers.
 
 **Our board**
@@ -98,9 +107,8 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 
 ## Next steps
 
-1. **Phase 5**, last part, T5.5: archiving.
-2. **Phase 6:** reports and `/admin`. Needs a Resend key and `ADMIN_EMAILS`.
-3. **Phase 7:** link previews, empty and error pages, clickable links, accessibility, security headers. 🛑 Checkpoint 4.
-4. **Phase 8:** GitHub, Vercel, domain. In Google Cloud: app name "MU What's Left" (it showed "pawsome"), production redirect address, publish the app.
+1. **Phase 6**, starting with T6.1: reports and `/admin`. Needs a Resend key and `ADMIN_EMAILS`.
+2. **Phase 7:** link previews, empty and error pages, clickable links, accessibility, security headers. 🛑 Checkpoint 4.
+3. **Phase 8:** Vercel, domain. In Google Cloud: app name "MU What's Left" (it showed "pawsome"), production redirect address, publish the app.
 
 **Waiting on the user:** real task times, CT syllabus, codes for AI Lab and Web; trying double-tap, swiping a card's back, and the task form with the keyboard open on a real phone.

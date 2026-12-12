@@ -113,7 +113,7 @@ export function useEdit() {
 
   const run = (
     action: () => Promise<EditResult>,
-    onDone: () => void,
+    onDone: (result: Extract<EditResult, { ok: true }>) => void,
     onRefused?: (result: Extract<EditResult, { ok: false }>) => void,
   ) => {
     setNote(null);
@@ -121,7 +121,7 @@ export function useEdit() {
       const result = await action().catch(
         (): EditResult => ({ ok: false, message: "That didn't work. Check your connection and try again." }),
       );
-      if (result.ok) return onDone();
+      if (result.ok) return onDone(result);
       onRefused?.(result);
       if (result.message) setNote({ text: result.message, bad: true });
     });

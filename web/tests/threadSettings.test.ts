@@ -1,16 +1,18 @@
-import { ObjectId } from "mongodb";
+import { MongoServerError, ObjectId } from "mongodb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addEditorAction,
+  archiveThreadAction,
   deleteThreadAction,
   loadSettingsAction,
   removeEditorAction,
   renameThreadAction,
 } from "@/app/[slug]/actions";
 
-const { user, threads, ticks, limits, refresh, transaction } = vi.hoisted(() => ({
+const { user, threads, archives, ticks, limits, refresh, transaction } = vi.hoisted(() => ({
   user: vi.fn(),
-  threads: { findOne: vi.fn(), updateOne: vi.fn(), deleteOne: vi.fn() },
+  threads: { findOne: vi.fn(), updateOne: vi.fn(), deleteOne: vi.fn(), findOneAndDelete: vi.fn() },
+  archives: { insertOne: vi.fn() },
   ticks: { deleteMany: vi.fn() },
   limits: { findOneAndUpdate: vi.fn() },
   refresh: vi.fn(),
@@ -18,7 +20,7 @@ const { user, threads, ticks, limits, refresh, transaction } = vi.hoisted(() => 
 }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: user }));
 vi.mock("@/lib/db", () => ({
-  getDb: () => ({ collection: (name: string) => ({ threads, ticks, limits })[name] }),
+  getDb: () => ({ collection: (name: string) => ({ threads, archives, ticks, limits })[name] }),
   getMongoClient: () => ({ withSession: (work: (s: unknown) => unknown) => work(transaction) }),
 }));
 vi.mock("next/cache", () => ({ refresh, io: async () => {} }));
@@ -48,7 +50,13 @@ const written = () => {
   return { filter, update };
 };
 const nothingChanged = () => {
-  for (const write of [threads.updateOne, threads.deleteOne, ticks.deleteMany]) {
+  for (const write of [
+    threads.updateOne,
+    threads.deleteOne,
+    threads.findOneAndDelete,
+    archives.insertOne,
+    ticks.deleteMany,
+  ]) {
     expect(write).not.toHaveBeenCalled();
   }
 };
@@ -61,6 +69,8 @@ beforeEach(() => {
   threads.findOne.mockReset().mockResolvedValue(thread);
   threads.updateOne.mockReset().mockResolvedValue({ matchedCount: 1 });
   threads.deleteOne.mockReset().mockResolvedValue({ deletedCount: 1 });
+  threads.findOneAndDelete.mockReset().mockResolvedValue(thread);
+  archives.insertOne.mockReset().mockResolvedValue({});
   ticks.deleteMany.mockReset().mockResolvedValue({ deletedCount: 3 });
   limits.findOneAndUpdate.mockReset().mockResolvedValue({ count: 1 });
   refresh.mockReset();
@@ -71,7 +81,7 @@ const CHANGES = {
   add: () => addEditorAction(KEY, "new@example.com"),
   remove: () => removeEditorAction(KEY, "editor@example.com"),
 };
-const ALL = { ...CHANGES, delete: () => deleteThreadAction(KEY, SLUG) };
+const ALL = { ...CHANGES, archive: () => archiveThreadAction(KEY), delete: () => deleteThreadAction(KEY, SLUG) };
 
 describe.each(Object.entries(CHANGES))("%s", (_name, run) => {
   it.each([
@@ -114,6 +124,7 @@ describe("loading the settings", () => {
         title: "",
         editors: ["editor@example.com"],
         yourEmail: null,
+        canArchive: true,
         canDelete: true,
         tasks: 2,
       },
@@ -123,7 +134,7 @@ describe("loading the settings", () => {
   it("tells an editor which address is theirs, and never who the creator is", async () => {
     user.mockResolvedValue(EDITOR);
     const result = await loadSettingsAction(KEY);
-    expect(result).toMatchObject({ settings: { yourEmail: "editor@example.com", canDelete: false } });
+    expect(result).toMatchObject({ settings: { yourEmail: "editor@example.com", canArchive: false, canDelete: false } });
     expect(JSON.stringify(result)).not.toContain("creator");
   });
 
@@ -199,7 +210,7 @@ describe("editors", () => {
 
 describe("deleting the board", () => {
   it("takes everyone's ticks with it, both or neither", async () => {
-    expect(await deleteThreadAction(KEY, SLUG)).toEqual({ ok: true });
+    expect(await deleteThreadAction(KEY, SLUG)).toEqual({ ok: true, goTo: "/" });
     expect(threads.deleteOne).toHaveBeenCalledWith({ _id }, { session: transaction });
     expect(ticks.deleteMany).toHaveBeenCalledWith({ threadKey: KEY }, { session: transaction });
     // The page goes to the homepage instead of showing "nobody has made this".
@@ -220,5 +231,69 @@ describe("deleting the board", () => {
     vi.stubEnv("ADMIN_EMAILS", "boss@example.com");
     user.mockResolvedValue(person("boss"));
     expect((await deleteThreadAction(KEY, SLUG)).ok).toBe(true);
+  });
+});
+
+describe("archiving the board", () => {
+  const taken = () => new MongoServerError({ message: "duplicate key", code: 11000 });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-31T17:59:00Z") });
+    return () => vi.useRealTimers();
+  });
+
+  it("moves all of it, with the same _id so ticks still match", async () => {
+    // Someone added a task after the permission check: the copy has it too.
+    const latest = { ...thread, title: "60A", tasks: [...thread.tasks, { id: "t3" }] };
+    threads.findOneAndDelete.mockResolvedValue(latest);
+    expect(await archiveThreadAction(KEY)).toEqual({ ok: true, goTo: "/archive/cse-60-a-3.3-2026" });
+    expect(threads.findOneAndDelete).toHaveBeenCalledWith({ _id }, { session: transaction });
+    expect(archives.insertOne).toHaveBeenCalledExactlyOnceWith(
+      {
+        _id,
+        archiveSlug: "cse-60-a-3.3-2026",
+        originalSlug: SLUG,
+        title: "60A",
+        ownerId: "creator",
+        editorEmails: ["editor@example.com"],
+        tasks: latest.tasks,
+        archivedAt: new Date(),
+      },
+      { session: transaction },
+    );
+    expect(ticks.deleteMany).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("goes by the year in Bangladesh", async () => {
+    vi.setSystemTime(new Date("2026-12-31T18:00:00Z"));
+    expect(await archiveThreadAction(KEY)).toMatchObject({ goTo: "/archive/cse-60-a-3.3-2027" });
+  });
+
+  it("adds a number when that name is taken", async () => {
+    archives.insertOne.mockRejectedValueOnce(taken()).mockRejectedValueOnce(taken());
+    expect(await archiveThreadAction(KEY)).toMatchObject({ goTo: "/archive/cse-60-a-3.3-2026-3" });
+  });
+
+  it("doesn't keep trying when something else is wrong", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    archives.insertOne.mockRejectedValue(new Error("down"));
+    expect((await archiveThreadAction(KEY)).ok).toBe(false);
+    expect(archives.insertOne).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when someone else just did it", async () => {
+    threads.findOneAndDelete.mockResolvedValue(null);
+    expect(await archiveThreadAction(KEY)).toMatchObject({
+      ok: false,
+      message: expect.stringMatching(/isn't here/),
+    });
+    expect(archives.insertOne).not.toHaveBeenCalled();
+  });
+
+  it("isn't for editors", async () => {
+    user.mockResolvedValue(EDITOR);
+    expect((await archiveThreadAction(KEY)).ok).toBe(false);
+    nothingChanged();
   });
 });

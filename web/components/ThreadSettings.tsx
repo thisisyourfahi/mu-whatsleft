@@ -2,10 +2,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   addEditorAction,
+  archiveThreadAction,
   deleteThreadAction,
   loadSettingsAction,
   removeEditorAction,
   renameThreadAction,
+  type EditResult,
 } from "@/app/[slug]/actions";
 import { checkEmail, checkTitle, isAddressOf, MAX_EMAIL_LENGTH, MAX_TITLE_LENGTH } from "@/lib/settings-fields";
 import { threadTitle } from "@/lib/slug";
@@ -19,7 +21,7 @@ const SMALL_BUTTON =
 
 /**
  * A board's settings: its title, who can edit it, and (for its creator)
- * deleting it. Each part saves on its own; there's no "Save" for everything.
+ * archiving or deleting it. Each part saves on its own; there's no "Save" for everything.
  */
 export function ThreadSettings({ threadKey, onClose }: { threadKey: string; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -66,7 +68,7 @@ export function ThreadSettings({ threadKey, onClose }: { threadKey: string; onCl
             onSaved={(editors) => setSettings({ ...settings, editors })}
             onLeft={() => dialogRef.current?.close()}
           />
-          {settings.canDelete && <DeleteBoard {...part("delete")} settings={settings} />}
+          {(settings.canArchive || settings.canDelete) && <EndOfBoard {...part("end")} settings={settings} />}
         </>
       ) : (
         <p role="status" className={problem ? "font-bold text-danger" : ""}>
@@ -262,21 +264,58 @@ function Editors({
   );
 }
 
-function DeleteBoard({ threadKey, settings: { slug, tasks }, onUnsaved }: PartProps) {
+/** Archiving and deleting: either way the board leaves its address. */
+function EndOfBoard({ threadKey, settings: { slug, tasks, canArchive, canDelete }, onUnsaved }: PartProps) {
   const router = useRouter();
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<"archive" | "delete" | null>(null);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string>();
   const { busy, note, run } = useEdit();
 
-  if (!asking) {
+  const send = (action: () => Promise<EditResult>) =>
+    run(action, ({ goTo }) => {
+      // Not push: "back" would only lead to the address it has left.
+      if (goTo) router.replace(goTo);
+    });
+
+  if (asking === null) {
     return (
       <section className={SECTION}>
-        <p>
-          <button type="button" className={`${LINK} py-1 text-sm text-danger`} onClick={() => setAsking(true)}>
-            Delete this board
-          </button>
-        </p>
+        <div className="flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm">
+          {canArchive && (
+            <button type="button" className={`${LINK} py-1`} disabled={busy} onClick={() => setAsking("archive")}>
+              {busy ? "Archiving…" : "Archive this board"}
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              className={`${LINK} py-1 text-danger`}
+              disabled={busy}
+              onClick={() => setAsking("delete")}
+            >
+              Delete this board
+            </button>
+          )}
+        </div>
+        <NoteLine note={note} />
+      </section>
+    );
+  }
+
+  if (asking === "archive") {
+    return (
+      <section className={SECTION}>
+        <Question
+          text="Archive this board? It moves to a page of its own, where everyone can still see it but nobody can change it. This can't be undone."
+          no="Not yet"
+          yes="Archive"
+          onNo={() => setAsking(null)}
+          onYes={() => {
+            setAsking(null);
+            send(() => archiveThreadAction(threadKey));
+          }}
+        />
       </section>
     );
   }
@@ -290,10 +329,7 @@ function DeleteBoard({ threadKey, settings: { slug, tasks }, onUnsaved }: PartPr
           e.preventDefault();
           if (busy) return;
           if (!isAddressOf(slug, typed)) return setError(`Type ${slug} to delete the board.`);
-          run(
-            () => deleteThreadAction(threadKey, typed),
-            () => router.replace("/"),
-          );
+          send(() => deleteThreadAction(threadKey, typed));
         }}
       >
         <p className="wrap-anywhere">
@@ -327,7 +363,7 @@ function DeleteBoard({ threadKey, settings: { slug, tasks }, onUnsaved }: PartPr
             className={SECOND_BUTTON}
             disabled={busy}
             onClick={() => {
-              setAsking(false);
+              setAsking(null);
               setTyped("");
               setError(undefined);
               onUnsaved(false);

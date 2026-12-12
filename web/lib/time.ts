@@ -63,6 +63,12 @@ export function formatDue(dueAt: Date): string {
   return `${w.getUTCDate()} ${MONTHS[w.getUTCMonth()]} · ${h12}:${pad2(w.getUTCMinutes())} ${ampm}`;
 }
 
+/** "21 December 2026" (Bangladesh time). */
+export function formatDay(day: Date): string {
+  const w = new Date(day.getTime() + DHAKA_OFFSET_MS);
+  return `${w.getUTCDate()} ${MONTHS[w.getUTCMonth()]} ${w.getUTCFullYear()}`;
+}
+
 export type CountdownParts = {
   days: number;
   hours: number;
