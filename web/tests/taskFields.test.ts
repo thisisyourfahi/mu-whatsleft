@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { changedFields, checkNewTask, checkTaskChanges, fieldsOf } from "@/lib/task-fields";
+import { TASK_TYPES } from "@/lib/task";
 
 const NOW = new Date("2026-12-12T06:00:00Z");
 const GOOD = {
@@ -71,6 +72,10 @@ describe("a new task", () => {
     expect(
       Object.keys(errorsFor({ title: "x".repeat(81), course: "x".repeat(31), description: "x".repeat(501) })).sort(),
     ).toEqual(["course", "description", "title"]);
+  });
+
+  it("accepts every type the form offers", () => {
+    for (const type of TASK_TYPES) expect(errorsFor({ type })).toEqual({});
   });
 
   it("allows a deadline that has passed, but not a mistyped year", () => {

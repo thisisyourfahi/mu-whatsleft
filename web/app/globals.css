@@ -18,6 +18,7 @@
   --type-quiz: #f1e3b5;       /* manila */
   --type-ct: #ecc9a8;         /* kraft */
   --type-project: #cfdcc3;    /* sage */
+  --type-viva: #cfc6e6;       /* lavender */
   --type-exam: #e3cbd2;       /* dusty rose */
   --type-none: var(--paper);
 
@@ -52,6 +53,7 @@
   --color-type-quiz: var(--type-quiz);
   --color-type-ct: var(--type-ct);
   --color-type-project: var(--type-project);
+  --color-type-viva: var(--type-viva);
   --color-type-exam: var(--type-exam);
   --color-type-none: var(--type-none);
 

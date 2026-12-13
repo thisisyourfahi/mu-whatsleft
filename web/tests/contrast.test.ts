@@ -59,6 +59,7 @@ describe.each([
   "--type-quiz",
   "--type-ct",
   "--type-project",
+  "--type-viva",
   "--type-exam",
   "--type-none",
   "--past-due",

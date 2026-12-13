@@ -31,7 +31,7 @@ At the end of every semester, Metropolitan University students lose track of 10�
   - The span is picked at random when the task is created and saved, so the board looks the same for everyone on every visit. Editors can re-roll it.
 - **Strict deadline order**: cards fill the grid left→right, top→bottom by `dueAt`, with no reordering to fill gaps. Where a span doesn't fit, cork shows through as an empty gap, like a real pinboard.
 - **Tiny tilt**: each card is turned a random ±1–2°, as if pinned by hand. Still clearly a grid.
-- **Color by task type**: Assignment, Quiz, CT, Project and Exam each have one color; a task with no type uses plain paper. Card style is otherwise identical. Palette: earthy / muted (checkpoint 1).
+- **Color by task type**: Assignment, Quiz, CT, Project, Viva and Exam each have one color; a task with no type uses plain paper. Card style is otherwise identical. Palette: earthy / muted (checkpoint 1).
 - Text scales to the card's size (CSS container queries), so a narrow card stacks its countdown onto two lines instead of clipping.
 
 ### Task fields
@@ -40,7 +40,7 @@ At the end of every semester, Metropolitan University students lose track of 10�
 | Name | 1–80 chars | Front, big |
 | Due date + time | Both **required**, Asia/Dhaka (UTC+6), stored UTC | Front, small & light |
 | Course code | Free text, suggestions from codes already used in that thread | Back |
-| Type | Optional: Assignment / Quiz / CT / Project / Exam | Back as a label; also **sets the card's color** |
+| Type | Optional: Assignment / Quiz / CT / Project / Viva / Exam | Back as a label; also **sets the card's color** |
 | Description | Optional, ≤500, plain text, links clickable | Back |
 
 ### Accounts & roles
@@ -367,6 +367,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 
 ### After going live
 - [x] **Double-tap didn't tick on a real phone** (2026-12-13). Two causes, both reproduced with real touch events: the 250 ms ran until the second tap *lifted*, which a finger often misses; and phones that report touches without a size were taken for a screen reader (from T7.3), so there no tap could tick. Now the second tap has 300 ms to start, and only Apple devices are believed about a touch without a size (VoiceOver).
+- [x] **Viva** added as a task type (2026-12-13), lavender `#cfc6e6`. A new type needs only `lib/task.ts`, its color in `app/globals.css`, and its name in `tests/contrast.test.ts`.
 
 ---
 

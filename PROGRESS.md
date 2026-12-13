@@ -43,7 +43,7 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
   - T8.2 signing in works on the live site, confirmed by the user (publishing the Google app is still to do)
 - **After going live:** double-tap fixed on phones (`1909341`), checked on the live site with simulated touches
 
-582 tests, typecheck, lint and build pass.
+588 tests, typecheck, lint and build pass.
 
 ## Pick up here
 

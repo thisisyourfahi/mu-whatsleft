@@ -1,6 +1,6 @@
 /** Shared task types, used by the board now and the database later. */
 
-export const TASK_TYPES = ["assignment", "quiz", "ct", "project", "exam"] as const;
+export const TASK_TYPES = ["assignment", "quiz", "ct", "project", "viva", "exam"] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
 
 export const TASK_TYPE_LABELS: Record<TaskType, string> = {
@@ -8,6 +8,7 @@ export const TASK_TYPE_LABELS: Record<TaskType, string> = {
   quiz: "Quiz",
   ct: "CT",
   project: "Project",
+  viva: "Viva",
   exam: "Exam",
 };
 
