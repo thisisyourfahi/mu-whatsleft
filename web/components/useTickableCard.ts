@@ -2,6 +2,9 @@ import { useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from "
 import { focusSide, useFlip, useFocusFollows } from "./useFlip";
 import { useTapOrDoubleTap } from "./useTapOrDoubleTap";
 
+/** On a link or button of its own. */
+const onControl = (e: { target: EventTarget }) => (e.target as Element).closest("a, button") !== null;
+
 /**
  * How a card that flips and ticks is used, on boards and on the homepage.
  *
@@ -25,9 +28,13 @@ export function useTickableCard(onTick: () => void) {
     onTick();
     restart(); // ticking the back counts as using it
   };
-  const onTap = useTapOrDoubleTap(flip, tick);
+  const { press, tap } = useTapOrDoubleTap(flip, tick);
 
-  /** VoiceOver on iPhones sends a touch without a size. */
+  /**
+   * VoiceOver on iPhones sends a touch without a size. Only believed on Apple
+   * devices: some Android phones never report a size, so there every tap would
+   * count as a screen reader's and none could tick.
+   */
   const sizeless = useRef(false);
 
   return {
@@ -41,16 +48,18 @@ export function useTickableCard(onTick: () => void) {
     /** For what turns: both sides together. */
     tapProps: {
       onPointerDown: (e: PointerEvent) => {
-        sizeless.current = e.width === 0 && e.height === 0;
+        if (onControl(e)) return;
+        sizeless.current = e.width === 0 && e.height === 0 && /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+        press();
       },
       onClick: (e: MouseEvent) => {
-        if ((e.target as Element).closest("a, button")) return;
+        if (onControl(e)) return;
         // A press by a screen reader: no finger or mouse was counted.
         if (e.detail === 0 || sizeless.current) {
           focusSide(flipped ? backRef.current : frontRef.current);
           flipAndStay();
         } else {
-          onTap();
+          tap();
         }
       },
     },

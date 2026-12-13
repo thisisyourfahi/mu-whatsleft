@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { createTapClassifier, DOUBLE_TAP_MS } from "@/components/useTapOrDoubleTap";
+import { createTapClassifier, DOUBLE_TAP_MS, SECOND_TAP_MS } from "@/components/useTapOrDoubleTap";
 
 describe("tap vs double-tap", () => {
   let onTap: Mock<() => void>;
@@ -18,13 +18,13 @@ describe("tap vs double-tap", () => {
     vi.useRealTimers();
   });
 
-  it("waits 250 ms by default", () => {
-    expect(DOUBLE_TAP_MS).toBe(250);
+  it("waits 300 ms by default", () => {
+    expect(DOUBLE_TAP_MS).toBe(300);
   });
 
   it("a single tap flips only after the wait", () => {
     c.tap();
-    vi.advanceTimersByTime(249);
+    vi.advanceTimersByTime(299);
     expect(onTap).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(onTap).toHaveBeenCalledTimes(1);
@@ -42,9 +42,37 @@ describe("tap vs double-tap", () => {
 
   it("a second tap just inside the window still counts as double", () => {
     c.tap();
-    vi.advanceTimersByTime(249);
+    vi.advanceTimersByTime(299);
     c.tap();
     expect(onDoubleTap).toHaveBeenCalledTimes(1);
+    expect(onTap).not.toHaveBeenCalled();
+  });
+
+  it("a second finger that comes down in time may lift later", () => {
+    c.press();
+    c.tap();
+    vi.advanceTimersByTime(290);
+    c.press();
+    vi.advanceTimersByTime(150);
+    c.tap();
+    expect(onDoubleTap).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1000);
+    expect(onTap).not.toHaveBeenCalled();
+  });
+
+  it("a second finger that swipes away leaves a single tap", () => {
+    c.press();
+    c.tap();
+    vi.advanceTimersByTime(100);
+    c.press();
+    vi.advanceTimersByTime(SECOND_TAP_MS);
+    expect(onTap).toHaveBeenCalledTimes(1);
+    expect(onDoubleTap).not.toHaveBeenCalled();
+  });
+
+  it("a finger coming down does nothing by itself", () => {
+    c.press();
+    vi.advanceTimersByTime(1000);
     expect(onTap).not.toHaveBeenCalled();
   });
 
@@ -62,7 +90,7 @@ describe("tap vs double-tap", () => {
     c.tap(); // double
     c.tap(); // new pending single
     expect(onDoubleTap).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(250);
+    vi.advanceTimersByTime(300);
     expect(onTap).toHaveBeenCalledTimes(1);
   });
 

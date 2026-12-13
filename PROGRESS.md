@@ -39,7 +39,7 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
   - T7.4 security headers, only the homepage in search engines, checked that no private data reaches pages
   - Checkpoint 4 (full review), T7.5: "board" instead of "thread" in all visible text, `/privacy`
 
-579 tests, typecheck, lint and build pass.
+582 tests, typecheck, lint and build pass.
 
 ## Pick up here
 
@@ -57,7 +57,7 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 | Departments | cse swe eee ds bba law eng eco; semesters 1.1 to 4.3 |
 | Cards | Rectangles only, 1–3 columns × 2–5 rows, saved per task; narrow ones likelier (45/35/20%). Strict deadline order, gaps allowed. Grid 3/5/8 columns |
 | Colors | By task type, earthy palette; countdown red `#a3161f` under 24 h. Text contrast ≥ 4.5:1 |
-| Gestures | Tap flips (back after 8 s), double-tap ticks. Enter / Space on a keyboard. No hint |
+| Gestures | Tap flips (back after 8 s), double-tap ticks. The second tap has 300 ms to *start* (as on Android), not to finish. Enter / Space on a keyboard. No hint |
 | Accessibility | Screen readers hear a card in one sentence and get a "Mark as done" button, which others only see when they reach it with the keyboard. A card turned that way stays open until they leave it. Ticked cards fade to 65% |
 | Past deadline | Grey card + "TIME'S UP" stamp for 24 h, then hidden. Archives keep every task |
 | Times | Bangladesh time, stored in UTC; a time is always required |
@@ -128,6 +128,7 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 - `.env.local` is secret: check its format without printing values. Next.js and Node parse it differently.
 
 **Testing**
+- Mouse clicks don't show touch problems. Some phones report a touch without a size (so that alone doesn't mean a screen reader), and fingers are slower than a mouse. Send real touches: Chrome with `--remote-debugging-port`, `Input.dispatchTouchEvent`.
 - A hidden browser pane doesn't paint, so streamed content looks missing: take a screenshot first.
 - For signed-in checks: add throwaway users, sessions and a board (e.g. `eco-999-z-4.3`) straight to the database with a temporary script, sign the session cookie with `BETTER_AUTH_SECRET`, and remove it all afterwards. Compare collection counts before and after, and match only your own test addresses: real people use this database.
 - For a test person, use `http://selftest.localhost:3005` with a production build; cookies on `localhost` are shared across ports with the user's own sign-in. Use a new name for each person (`karim.localhost:3005`): a renewed sign-in cookie can't be replaced from the page.

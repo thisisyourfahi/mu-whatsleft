@@ -16,7 +16,7 @@ At the end of every semester, Metropolitan University students lose track of 10�
 - Header: thread title + **"N left"** (your un-ticked, not-expired tasks). Footer: tiny "sign in to sync ticks" / "sign out" link + "report" link.
 - Cork-board background. Tasks are an ordered list by `dueAt`, laid out as a **card grid** (see "Card grid" below).
 - **Front** of a card: name (big) · due date + time (small, light) · live countdown `3d 04h 12m 09s`. Under 24 h, the countdown turns red.
-- **Single tap** flips the card (waits ~250 ms to rule out a double-tap). It flips back on tap or after **~8 s**. **Back**: course code · type label · description · due date.
+- **Single tap** flips the card (waits ~300 ms to rule out a double-tap). It flips back on tap or after **~8 s**. **Back**: course code · type label · description · due date.
 - **Double-tap** toggles the tick: strikethrough + faded card, stays in place. **No hint**.
 - Keyboard: Enter = flip, Space = tick. `touch-action: manipulation` stops double-tap zoom.
 - Past deadline: "Time's up", greyed out, for **24 h**, then hidden.
@@ -364,6 +364,9 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 - [ ] **T8.2** Add the production redirect URI in Google (`https://mu-whatsleft.com/api/auth/callback/google`); check the App name under Google Auth Platform → Branding says MU What's Left (it said "pawsome" on 2026-12-12); add the homepage and `/privacy` links under Branding; publish the consent screen (until then only listed test users can sign in).
 - [ ] **T8.3** (postponed) Attach `mu-whatsleft.com` (when bought); verify the Resend domain sender.
   **Decided (2026-12-13):** no domain for now; `mu-whatsleft.vercel.app` is the address to share. When switching later: attach the domain, with `www.` and the old address redirecting to it; change `BETTER_AUTH_URL` and redeploy; add the new redirect address in Google and change the links under Branding. Nothing in the code has the address in it. Everyone has to sign in again, and ticks of people who aren't signed in stay behind on the old address.
+
+### After going live
+- [x] **Double-tap didn't tick on a real phone** (2026-12-13). Two causes, both reproduced with real touch events: the 250 ms ran until the second tap *lifted*, which a finger often misses; and phones that report touches without a size were taken for a screen reader (from T7.3), so there no tap could tick. Now the second tap has 300 ms to start, and only Apple devices are believed about a touch without a size (VoiceOver).
 
 ---
 
