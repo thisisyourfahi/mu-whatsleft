@@ -1,6 +1,6 @@
 # MU What's Left: progress
 
-As of 13 Dec 2026, after T8.1: the site is live at https://mu-whatsleft.vercel.app (T6.2 comes later). Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+As of 13 Dec 2026: the site is live at https://mu-whatsleft.vercel.app and every planned task is built, except report emails (T6.2) and the domain (T8.3), both postponed. Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 One public board per batch and semester (`/cse-60-a-3.3`) showing every pending task as a card on a cork board, in deadline order, with live countdowns. Not a to-do app.
 
@@ -38,16 +38,26 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
   - T7.3 accessibility: spoken card labels, "Mark as done" button, cards stay open for keyboards, clearer outline
   - T7.4 security headers, only the homepage in search engines, checked that no private data reaches pages
   - Checkpoint 4 (full review), T7.5: "board" instead of "thread" in all visible text, `/privacy`
+- **Phase 8:**
+  - T8.1 live on Vercel, in Mumbai
+  - T8.2 signing in works on the live site, confirmed by the user (publishing the Google app is still to do)
+- **After going live:** double-tap fixed on phones (`1909341`), checked on the live site with simulated touches
 
 582 tests, typecheck, lint and build pass.
 
 ## Pick up here
 
-1. Everything up to T5.5 is pushed to GitHub (`origin`, a public repository). The homepage redesign, T6.1, T6.3 and Phase 7 (with T7.5) were pushed on 2026-12-13, with the Vercel region (`web/vercel.json`). The timer on the homepage's "Tap a card once to flip it" card stays (decided 2026-12-12). Commit and push only when the user asks.
-2. T6.1 is done. The report panel's signed-in wording hasn't been seen with a real account.
-3. T6.3 is done, tested with a throwaway admin but not yet with the user's account. `/admin` works only once the user puts their Google email in `ADMIN_EMAILS` (in `web/.env.local`, then restart the dev server). It isn't set yet, so nobody is an admin.
-4. Checkpoint 4 and T7.5 (its changes) are done. T8.1 is done: live on Vercel, not shared yet. **T8.2** (Google sign-in on the live address) is under way: the user has signed in on the live site (2026-12-13); still to do in Google Cloud are the app name and links under Branding, and publishing the app. T8.3 (domain) is postponed, so after that the link can be shared, once the task times are right.
-5. **T6.2** (emailing reports) comes after going live (checkpoint 4). It needs a Resend key and `ADMIN_EMAILS`. Suggested, not decided: leave the reporter's name out of the email, and send one email per report. Until then, admins have to look at `/admin`.
+Nothing is being built right now. Everything up to `1909341` is pushed and live.
+
+**To do before the link spreads (the user):**
+1. Fix the task times on `/cse-60-a-3.3`. They're guesses.
+2. Google Cloud → Google Auth Platform: under Branding, the app name "MU What's Left" (it showed "pawsome") and the homepage and `/privacy` links; then Audience → Publish app. Until then only test users can sign in.
+3. Try double-tap on the phone where it failed, after reloading the board. If it still fails, ask which phone and browser (or Messenger/WhatsApp), and what the card does.
+4. Send the link in Messenger and WhatsApp to check the preview.
+
+**Not confirmed yet:** that `/admin` opens with the user's own account (it needs their Google email in `ADMIN_EMAILS`, in Vercel and in `web/.env.local`); how the report panel looks to someone signed in with a real account.
+
+**Can be built next, when the user wants it:** T6.2, report emails. It needs a Resend key. Suggested, not decided: leave the reporter's name out of the email, and send one email per report. Until then, look at `/admin` by hand.
 
 ## Key decisions
 
@@ -127,6 +137,12 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 - There's one database, used for real data. Tests on it must clean up after themselves.
 - `.env.local` is secret: check its format without printing values. Next.js and Node parse it differently.
 
+**Live site**
+- Every push to `main` goes live in about a minute; a failed build leaves the old version up. A tab that's already open runs the old version until it's reloaded.
+- A setting changed in Vercel only counts after a redeploy. `BETTER_AUTH_URL` must be the full address (`https://…`), or the build fails.
+- The address has no `www.`: with it, browsers show a certificate error.
+- Account deletion requests (promised on `/privacy`) are done by hand in Atlas.
+
 **Testing**
 - Mouse clicks don't show touch problems. Some phones report a touch without a size (so that alone doesn't mean a screen reader), and fingers are slower than a mouse. Send real touches: Chrome with `--remote-debugging-port`, `Input.dispatchTouchEvent`.
 - A hidden browser pane doesn't paint, so streamed content looks missing: take a screenshot first.
@@ -137,9 +153,6 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 **Our board**
 - `/cse-60-a-3.3` holds the batch's real tasks and belongs to the user's account, so edit it on the site; `db:seed` refuses to touch it. **Times are guesses** (CTs 10:00 AM, rest 11:59 PM; web project's date too), so it's not ready to share.
 
-## Next steps
+## Still open
 
-1. **T8.2**, the rest. In Google Cloud: app name "MU What's Left" (it showed "pawsome"), production redirect address, homepage and `/privacy` links, publish the app. Set `BETTER_AUTH_URL` to the real address *before* building, or link previews point at localhost. Paste a link in Messenger and WhatsApp to check the preview.
-2. **T6.2**, report emails, after going live.
-
-**Waiting on the user:** real task times, CT syllabus, codes for AI Lab and Web; trying double-tap, swiping a card's back, and the task form with the keyboard open on a real phone; trying a board with a screen reader (TalkBack on Android: Settings → Accessibility).
+**Waiting on the user,** besides the list under "Pick up here": CT syllabus, codes for AI Lab and Web; trying swiping a card's back, and the task form with the keyboard open on a real phone; trying a board with a screen reader (TalkBack on Android: Settings → Accessibility).
