@@ -151,6 +151,7 @@ export const archiveThread = (person: CurrentUser, threadKey: unknown) =>
               ownerId: thread.ownerId,
               editorEmails: thread.editorEmails,
               tasks: thread.tasks,
+              ...(thread.views ? { views: thread.views } : {}),
               archivedAt,
             },
             { session },

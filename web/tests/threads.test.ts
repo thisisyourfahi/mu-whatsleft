@@ -82,7 +82,7 @@ describe("getThreadBySlug", () => {
     findOne.mockResolvedValue({ ...threadDoc, addedLater: "also-private" });
     const thread = await getThreadBySlug("cse-60-a-3.3");
     expect(JSON.stringify(thread)).not.toMatch(/secret|private|createdBy|ownerId|editorEmails/);
-    expect(Object.keys(thread!).sort()).toEqual(["isNew", "key", "slug", "tasks", "title", "version"]);
+    expect(Object.keys(thread!).sort()).toEqual(["isNew", "key", "slug", "tasks", "title", "version", "views"]);
   });
 
   it("doesn't even ask the database for them", async () => {
@@ -105,6 +105,13 @@ describe("getThreadBySlug", () => {
     });
     const soon = tasks.find((t) => t.id === "soon")!;
     expect([soon.course, soon.type, soon.description]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("says how often it was opened, 0 for a board from before that was counted", async () => {
+    findOne.mockResolvedValue(threadDoc);
+    expect((await getThreadBySlug("cse-60-a-3.3"))?.views).toBe(0);
+    findOne.mockResolvedValue({ ...threadDoc, views: 12 });
+    expect((await getThreadBySlug("cse-60-a-3.3"))?.views).toBe(12);
   });
 
   it("tells a brand-new thread from one whose tasks are all over", async () => {

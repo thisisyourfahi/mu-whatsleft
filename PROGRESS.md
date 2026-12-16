@@ -1,6 +1,6 @@
 # MU What's Left: progress
 
-As of 13 Dec 2026: the site is live at https://mu-whatsleft.vercel.app and every planned task is built, except report emails (T6.2) and the domain (T8.3), both postponed. Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+As of 16 Dec 2026: the site is live at https://mu-whatsleft.vercel.app and every planned task is built, except report emails (T6.2) and the domain (T8.3), both postponed. Full task list and decision tables: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 One public board per batch and semester (`/cse-60-a-3.3`) showing every pending task as a card on a cork board, in deadline order, with live countdowns. Not a to-do app.
 
@@ -41,13 +41,16 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 - **Phase 8:**
   - T8.1 live on Vercel, in Mumbai
   - T8.2 signing in works on the live site, confirmed by the user (publishing the Google app is still to do)
-- **After going live:** double-tap fixed on phones (`1909341`), checked on the live site with simulated touches
+- **After going live:**
+  - Double-tap fixed on phones (`1909341`), checked on the live site with simulated touches
+  - "Viva" added as a task type, with a lavender card (`6f58139`)
+  - Under each board and archive: who made it, with a list of its editors, and how often it was opened
 
-588 tests, typecheck, lint and build pass.
+610 tests, typecheck, lint and build pass.
 
 ## Pick up here
 
-Nothing is being built right now. Everything up to `1909341` is pushed and live.
+Nothing is being built right now. Everything up to `6f58139` is pushed and live.
 
 **To do before the link spreads (the user):**
 1. Fix the task times on `/cse-60-a-3.3`. They're guesses.
@@ -55,7 +58,7 @@ Nothing is being built right now. Everything up to `1909341` is pushed and live.
 3. Try double-tap on the phone where it failed, after reloading the board. If it still fails, ask which phone and browser (or Messenger/WhatsApp), and what the card does.
 4. Send the link in Messenger and WhatsApp to check the preview.
 
-**Not confirmed yet:** that `/admin` opens with the user's own account (it needs their Google email in `ADMIN_EMAILS`, in Vercel and in `web/.env.local`); how the report panel looks to someone signed in with a real account.
+**Not confirmed yet:** that `/admin` opens with the user's own account (it needs their Google email in `ADMIN_EMAILS`, in Vercel and in `web/.env.local`); how the report panel looks to someone signed in with a real account; saving a Viva task on a real board.
 
 **Can be built next, when the user wants it:** T6.2, report emails. It needs a Resend key. Suggested, not decided: leave the reporter's name out of the email, and send one email per report. Until then, look at `/admin` by hand.
 
@@ -66,7 +69,7 @@ Nothing is being built right now. Everything up to `1909341` is pushed and live.
 | Address | Always `department-batch-section-semester`, fixed once created, first come first served. Only capitals are corrected |
 | Departments | cse swe eee ds bba law eng eco; semesters 1.1 to 4.3 |
 | Cards | Rectangles only, 1–3 columns × 2–5 rows, saved per task; narrow ones likelier (45/35/20%). Strict deadline order, gaps allowed. Grid 3/5/8 columns |
-| Colors | By task type, earthy palette; countdown red `#a3161f` under 24 h. Text contrast ≥ 4.5:1 |
+| Colors | By task type (Assignment, Quiz, CT, Project, Viva, Exam), earthy palette; no type is plain paper; countdown red `#a3161f` under 24 h. Text contrast ≥ 4.5:1 |
 | Gestures | Tap flips (back after 8 s), double-tap ticks. The second tap has 300 ms to *start* (as on Android), not to finish. Enter / Space on a keyboard. No hint |
 | Accessibility | Screen readers hear a card in one sentence and get a "Mark as done" button, which others only see when they reach it with the keyboard. A card turned that way stays open until they leave it. Ticked cards fade to 65% |
 | Past deadline | Grey card + "TIME'S UP" stamp for 24 h, then hidden. Archives keep every task |
@@ -76,6 +79,8 @@ Nothing is being built right now. Everything up to `1909341` is pushed and live.
 | Edit mode | One panel for the task form (bottom on phones, centered on laptops). Time starts empty with shortcuts. Past deadlines: warn, then allow. Past tasks listed for editors only. Last save wins. Deleting asks first. "Save and add another". Editors are invited by Google email, no email sent |
 | Tick sync | Ticks made signed out merge once, at sign-in. Signing out clears the account's ticks from that browser. Other devices catch up on open or return. Nobody else can see someone's ticks |
 | Privacy | Keep name, email, Google ID only. No picture, tokens, IP or browser (except the scrambled IP under Reports). Nobody is shown the creator's email. Editors' emails are shown only to people who can edit that board, and only in its settings |
+| Made by | The first name of the creator and of each editor who has signed in, for everyone, under the board. "Md.", initials and the like are skipped. Never an email or full name |
+| Views | Every opening counts, also a refresh or coming back; live updates and link previews don't. Only a number is saved. Everyone sees it. Counted from 0 since 2026-12-16; an archive keeps counting |
 | Rights | Editors do everything except archive and delete. Editors can remove themselves and each other. Deleting a board needs its address typed. Max 10 threads per person, 100 tasks and 20 editors per thread, 60 edits a minute. Editors and admins count only with an email Google has verified |
 | Archiving | Creator only, asks first, no undo. Address plus year ("-2" if taken). Every task stays, ticks still work, the old address is free for anyone |
 | Reports | Anyone, signed in or not, also on archives. A signed-in person's account goes with the report, and the panel says so. 3 an hour per person, the same board once. Signed-out people are counted by a scrambled IP, deleted within about an hour, never saved with the report |
@@ -100,16 +105,16 @@ web/
   app/           page (home), new/ (page + actions), [slug]/ (page + actions), demo/, privacy/, admin/ (page + actions), not-found, error
                  archive/[archiveSlug] (read-only board)
                  opengraph-image (preview picture; [slug]/ has its own)
-                 api/auth/[...all], api/threads/[slug]/version, api/ticks/[threadKey]
+                 api/auth/[...all], api/threads/[slug]/version, api/ticks/[threadKey], api/views/[threadKey]
   assets/        font and cork for the preview pictures
   components/    Board, TaskCard, Countdown, LiveUpdates, AccountLink, BatchFields,
                  CreateThreadForm, YourThreads, PaperNote,
-                 BoardFooter, ReportLink,
+                 BoardFooter, ViewCount, ReportLink,
                  HomeCards (homepage), HomeCard, FindCard, FindBoard (its form),
                  EditMode, TaskForm, ThreadSettings, DeleteForm, Sheet (shared panel),
                  AdminBoards, OpenBoardForm (admin page), use*.ts hooks
-  lib/           pure rules:  slug, new-thread, board, look, time, task, task-label, task-fields, settings-fields, report-fields, ticks, tick-sync, poller, preview, links, backup
-                 server only: db, env, auth, threads (loading), create-thread, save-ticks, permissions,
+  lib/           pure rules:  slug, new-thread, board, look, time, task, task-label, first-name, task-fields, settings-fields, report-fields, ticks, tick-sync, poller, preview, links, backup
+                 server only: db, env, auth, threads (loading), made-by, views, create-thread, save-ticks, permissions,
                               edit-tasks, thread-settings, report-thread, admin, limits, preview-image
                  config:      security-headers (for next.config.ts)
                  sign-in:     auth-options (rules), auth-client (browser requests)
@@ -130,7 +135,8 @@ Commands, run in `web/`: `npm run dev | test | lint | build`, `db:setup` (after 
 - The build doesn't notice files read with `readFile`, so Vercel would leave them out. List them under `outputFileTracingIncludes` in `next.config.ts`.
 
 **Data**
-- Every write to a thread must `$inc: { version: 1 }`, or open boards won't notice.
+- Every write to a thread must `$inc: { version: 1 }`, or open boards won't notice. Only counting a view (`lib/views.ts`) must not, or every visit would reload them all.
+- Opening any board counts a view in the live database, also from `localhost`.
 - Files used by `scripts/` can't import `server-only` code, except as types.
 - Ticks are keyed by the thread's `_id`, so moving or archiving must keep it. Deleting a thread must delete its `ticks`.
 - Call `getMongoClient()` / `getDb()` each time, never keep the result: a client whose first connection failed is replaced.

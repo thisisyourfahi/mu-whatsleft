@@ -368,6 +368,9 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
 ### After going live
 - [x] **Double-tap didn't tick on a real phone** (2026-12-13). Two causes, both reproduced with real touch events: the 250 ms ran until the second tap *lifted*, which a finger often misses; and phones that report touches without a size were taken for a screen reader (from T7.3), so there no tap could tick. Now the second tap has 300 ms to start, and only Apple devices are believed about a touch without a size (VoiceOver).
 - [x] **Viva** added as a task type (2026-12-13), lavender `#cfc6e6`. A new type needs only `lib/task.ts`, its color in `app/globals.css`, and its name in `tests/contrast.test.ts`.
+- [x] **Who made it, and views** (2026-12-16), in the small print under a board or archive.
+  **Decided:** first names only, shown to everyone (until now a board didn't say who made it); editors in a dropdown, without those who haven't signed in yet, as they have no name; every opening counts as a view; everyone sees the number, which starts at 0.
+  Built: `lib/first-name.ts`, `lib/made-by.ts`, `lib/views.ts`, `app/api/views/[threadKey]`, `components/ViewCount.tsx`, `BoardFooter`. `/privacy` says both.
 
 ---
 

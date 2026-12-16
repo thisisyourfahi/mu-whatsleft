@@ -54,7 +54,7 @@ async function Thread({ slug: typed }: { slug: string }) {
         tasks={thread.tasks}
         past={pastTasksForEditor(thread.key)}
         emptyNote={thread.isNew ? "No tasks yet." : undefined}
-        footer={<BoardFooter threadKey={thread.key} />}
+        footer={<BoardFooter threadKey={thread.key} views={thread.views} />}
       />
       <LiveUpdates slug={slug} threadKey={thread.key} version={thread.version} />
     </>

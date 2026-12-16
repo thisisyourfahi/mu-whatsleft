@@ -244,7 +244,7 @@ describe("archiving the board", () => {
 
   it("moves all of it, with the same _id so ticks still match", async () => {
     // Someone added a task after the permission check: the copy has it too.
-    const latest = { ...thread, title: "60A", tasks: [...thread.tasks, { id: "t3" }] };
+    const latest = { ...thread, title: "60A", tasks: [...thread.tasks, { id: "t3" }], views: 41 };
     threads.findOneAndDelete.mockResolvedValue(latest);
     expect(await archiveThreadAction(KEY)).toEqual({ ok: true, goTo: "/archive/cse-60-a-3.3-2026" });
     expect(threads.findOneAndDelete).toHaveBeenCalledWith({ _id }, { session: transaction });
@@ -257,6 +257,7 @@ describe("archiving the board", () => {
         ownerId: "creator",
         editorEmails: ["editor@example.com"],
         tasks: latest.tasks,
+        views: 41,
         archivedAt: new Date(),
       },
       { session: transaction },

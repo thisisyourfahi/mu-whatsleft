@@ -12,7 +12,7 @@ import { KEEP_REPORTS_DAYS } from "@/lib/admin";
  * page and its date too.
  */
 
-const LAST_CHANGED = "13 December 2026";
+const LAST_CHANGED = "16 December 2026";
 const CONTACT = "fahiyanofficial@gmail.com";
 
 export const metadata: Metadata = {
@@ -34,6 +34,7 @@ export default function PrivacyPage() {
             You can see every board and tick tasks without signing in. Your ticks, and the board you last looked
             for, are saved only in your own browser.
           </p>
+          <p>We count how often each board is opened, but not who opened it.</p>
         </Part>
 
         <Part title="If you sign in with Google">
@@ -53,7 +54,10 @@ export default function PrivacyPage() {
         <Part title="Who can see what">
           <ul className="list-disc space-y-1 pl-6">
             <li>Boards are public: anyone with the address can read their title and tasks, so keep private things off them.</li>
-            <li>A board doesn&rsquo;t show who made it or who added a task.</li>
+            <li>
+              A board shows the first name of the person who made it and of its editors, to everyone. It doesn&rsquo;t show
+              who added a task.
+            </li>
             <li>If you&rsquo;re added as an editor, the people who can edit that board see your email address.</li>
             <li>Other people on the site can&rsquo;t see your ticks.</li>
           </ul>

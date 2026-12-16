@@ -13,7 +13,7 @@ import { isExpired, isPastDue } from "./time";
  * Loading threads for visitors.
  *
  * Privacy rule: everything exported here returns only what any visitor may
- * see. Owner, editors' emails and who added a task stay in this file: they're
+ * see (people's first names come from lib/made-by.ts). Owner, editors' emails and who added a task stay in this file: they're
  * left out of the query, and the result is built field by field, so a field
  * added to the database later can't leak onto a page by accident.
  *
@@ -35,6 +35,8 @@ export type ThreadDoc = {
   tasks: TaskDoc[];
   /** +1 on every change; open boards poll it (T3.4). */
   version: number;
+  /** How often it was opened (lib/views.ts); missing until the first time. */
+  views?: number;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -58,6 +60,7 @@ export type PublicThread = {
   slug: string;
   title?: string;
   version: number;
+  views: number;
   /** Nobody has added a task yet (as opposed to all of them being over). */
   isNew: boolean;
   tasks: Task[];
@@ -69,6 +72,7 @@ export type PublicArchive = {
   originalSlug: string;
   title?: string;
   archivedAt: Date;
+  views: number;
   tasks: Task[];
 };
 
@@ -103,6 +107,7 @@ export async function getThreadBySlug(slug: string): Promise<PublicThread | null
     slug: doc.slug,
     title: doc.title ?? undefined,
     version: doc.version,
+    views: doc.views ?? 0,
     isNew: doc.tasks.length === 0,
     tasks: visibleTasks(doc.tasks, new Date()).map(toPublicTask),
   };
@@ -152,6 +157,7 @@ export async function getArchive(archiveSlug: string): Promise<PublicArchive | n
     originalSlug: doc.originalSlug,
     title: doc.title ?? undefined,
     archivedAt: doc.archivedAt,
+    views: doc.views ?? 0,
     tasks: visibleTasks(doc.tasks, null).map(toPublicTask),
   };
 }

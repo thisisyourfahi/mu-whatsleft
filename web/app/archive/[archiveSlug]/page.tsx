@@ -47,7 +47,7 @@ async function Archive({ slug: typed }: { slug: string }) {
       tasks={archive.tasks}
       archivedOn={formatDay(archive.archivedAt)}
       emptyNote="It had no tasks."
-      footer={<BoardFooter threadKey={archive.key} />}
+      footer={<BoardFooter threadKey={archive.key} views={archive.views} />}
     />
   );
 }
