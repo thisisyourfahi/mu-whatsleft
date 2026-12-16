@@ -44,13 +44,13 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
 - **After going live:**
   - Double-tap fixed on phones (`1909341`), checked on the live site with simulated touches
   - "Viva" added as a task type, with a lavender card (`6f58139`)
-  - Under each board and archive: who made it, with a list of its editors, and how often it was opened
+  - On each board and archive: who made it, with a list of its editors, and how often it was opened (`f9cbaae`). At the top right on laptops (1024 px and up), at the bottom below that
 
 610 tests, typecheck, lint and build pass.
 
 ## Pick up here
 
-Nothing is being built right now. Everything up to `6f58139` is pushed and live.
+Nothing is being built right now. Everything up to `f9cbaae` is pushed and live.
 
 **To do before the link spreads (the user):**
 1. Fix the task times on `/cse-60-a-3.3`. They're guesses.
@@ -79,7 +79,7 @@ Nothing is being built right now. Everything up to `6f58139` is pushed and live.
 | Edit mode | One panel for the task form (bottom on phones, centered on laptops). Time starts empty with shortcuts. Past deadlines: warn, then allow. Past tasks listed for editors only. Last save wins. Deleting asks first. "Save and add another". Editors are invited by Google email, no email sent |
 | Tick sync | Ticks made signed out merge once, at sign-in. Signing out clears the account's ticks from that browser. Other devices catch up on open or return. Nobody else can see someone's ticks |
 | Privacy | Keep name, email, Google ID only. No picture, tokens, IP or browser (except the scrambled IP under Reports). Nobody is shown the creator's email. Editors' emails are shown only to people who can edit that board, and only in its settings |
-| Made by | The first name of the creator and of each editor who has signed in, for everyone, under the board. "Md.", initials and the like are skipped. Never an email or full name |
+| Made by | The first name of the creator and of each editor who has signed in, for everyone, at the top right on laptops and at the bottom on phones and tablets. "Md.", initials and the like are skipped. Never an email or full name |
 | Views | Every opening counts, also a refresh or coming back; live updates and link previews don't. Only a number is saved. Everyone sees it. Counted from 0 since 2026-12-16; an archive keeps counting |
 | Rights | Editors do everything except archive and delete. Editors can remove themselves and each other. Deleting a board needs its address typed. Max 10 threads per person, 100 tasks and 20 editors per thread, 60 edits a minute. Editors and admins count only with an email Google has verified |
 | Archiving | Creator only, asks first, no undo. Address plus year ("-2" if taken). Every task stays, ticks still work, the old address is free for anyone |

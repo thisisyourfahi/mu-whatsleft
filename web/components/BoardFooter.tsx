@@ -9,9 +9,9 @@ import { ViewCount } from "./ViewCount";
 
 /**
  * The small print under a board or archive: signing in, the homepage,
- * "privacy" and "report", then who made it and how often it was opened. What
- * needs another look in the database follows on its own, so the board never
- * waits for it.
+ * "privacy" and "report", then who made it and how often it was opened (at the
+ * top right on laptops). What needs another look in the database follows on
+ * its own, so the board never waits for it.
  */
 export function BoardFooter({ threadKey, views }: { threadKey: string; views: number }) {
   return (
@@ -27,7 +27,8 @@ export function BoardFooter({ threadKey, views }: { threadKey: string; views: nu
           <Report threadKey={threadKey} />
         </Suspense>
       </div>
-      <div className="flex flex-wrap items-start justify-center gap-x-2 rounded-note bg-paper/80 px-3 py-1 text-xs">
+      {/* On laptops in the page's top right corner, where its list opens over the cards. */}
+      <div className="flex flex-wrap items-start justify-center gap-x-2 rounded-note bg-paper/80 px-3 py-1 text-xs lg:absolute lg:top-4 lg:right-4 lg:z-10 lg:max-w-sm lg:bg-paper lg:shadow-pinned">
         <Suspense fallback={null}>
           <Makers threadKey={threadKey} />
         </Suspense>
