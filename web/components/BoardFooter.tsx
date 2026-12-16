@@ -9,9 +9,9 @@ import { ViewCount } from "./ViewCount";
 
 /**
  * The small print under a board or archive: signing in, the homepage,
- * "privacy" and "report", then who made it and how often it was opened (at the
- * top right on laptops). What needs another look in the database follows on
- * its own, so the board never waits for it.
+ * "privacy", "developed by" and "report", then who made it and how often it
+ * was opened (at the top right on laptops). What needs another look in the
+ * database follows on its own, so the board never waits for it.
  */
 export function BoardFooter({ threadKey, views }: { threadKey: string; views: number }) {
   return (
@@ -23,6 +23,8 @@ export function BoardFooter({ threadKey, views }: { threadKey: string; views: nu
         <PaperLink href="/">MU What&rsquo;s Left</PaperLink>
         {" · "}
         <PaperLink href="/privacy">privacy</PaperLink>
+        {" · "}
+        <PaperLink href="/developed-by">developed&nbsp;by</PaperLink>
         <Suspense fallback={null}>
           <Report threadKey={threadKey} />
         </Suspense>

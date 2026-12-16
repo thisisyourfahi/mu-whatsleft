@@ -35,9 +35,11 @@ export default function Home() {
         <Suspense fallback={null}>
           <Account />
         </Suspense>
-        {/* Google asks for this link on the homepage. */}
+        {/* Google asks for the privacy link on the homepage. */}
         <p className="rounded-note bg-paper/80 px-3 py-1">
           <PaperLink href="/privacy">privacy</PaperLink>
+          {" · "}
+          <PaperLink href="/developed-by">developed&nbsp;by</PaperLink>
         </p>
       </footer>
     </main>

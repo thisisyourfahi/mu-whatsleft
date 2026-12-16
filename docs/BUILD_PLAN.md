@@ -372,6 +372,7 @@ docs/     BUILD_PLAN.md, OVERVIEW.md
   **Decided:** first names only, shown to everyone (until now a board didn't say who made it); editors in a dropdown, without those who haven't signed in yet, as they have no name; every opening counts as a view; everyone sees the number, which starts at 0.
   Built: `lib/first-name.ts`, `lib/made-by.ts`, `lib/views.ts`, `app/api/views/[threadKey]`, `components/ViewCount.tsx`, `BoardFooter`. `/privacy` says both.
   On laptops (1024 px and up) the line sits at the top right of the page, and its list opens over the board; on phones and tablets it stays at the bottom. It's one element moved by CSS, so a view is counted once.
+- [x] **`/developed-by`** (2026-12-16): the pictures, and the name and line under each, were chosen by the user. The cards flip like a board's (`PhotoCard.tsx`, using `useFlip`), with nothing to tick. Linked next to "privacy" on the homepage and every board.
 
 ---
 

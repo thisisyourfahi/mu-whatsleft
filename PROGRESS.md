@@ -45,12 +45,13 @@ One public board per batch and semester (`/cse-60-a-3.3`) showing every pending 
   - Double-tap fixed on phones (`1909341`), checked on the live site with simulated touches
   - "Viva" added as a task type, with a lavender card (`6f58139`)
   - On each board and archive: who made it, with a list of its editors, and how often it was opened (`f9cbaae`). At the top right on laptops (1024 px and up), at the bottom below that
+  - `/developed-by`, linked next to "privacy": Fahiyan's and Claude's cards
 
 610 tests, typecheck, lint and build pass.
 
 ## Pick up here
 
-Nothing is being built right now. Everything up to `f9cbaae` is pushed and live.
+Nothing is being built right now. Everything up to `dba6571` is pushed and live.
 
 **To do before the link spreads (the user):**
 1. Fix the task times on `/cse-60-a-3.3`. They're guesses.
@@ -89,6 +90,7 @@ Nothing is being built right now. Everything up to `f9cbaae` is pushed and live.
 | Nothing left | "Nothing left. Go sleep." replaces "0 left" when every task is over, or this visitor has ticked everything |
 | Links in descriptions | Open in a new tab, shortened, always with the whole name of the site they go to |
 | Privacy page | `/privacy`. It must stay true: change it, and its date, with whatever is saved about people |
+| Developed by | Two instant photos that flip to a description: the user's own picture, and Claude Code's mascot (the user's choice; it's Anthropic's). They stay on their back until turned again. The user's picture is cropped to 560 px, without hidden photo data |
 | Wording | "Board" in everything people see; "thread" is only used in the code |
 | Left as is | Sign-in: 3 per 10 s from one network. Better Auth's unused addresses stay on. One database for live and testing (checkpoint 4) |
 | Search engines | Only the homepage. Boards and archives ask to be left out, but stay public |
@@ -102,7 +104,7 @@ Nothing is being built right now. Everything up to `f9cbaae` is pushed and live.
 docs/            BUILD_PLAN.md (tasks, decisions), OVERVIEW.md (short, for the user)
 backups/         gitignored
 web/
-  app/           page (home), new/ (page + actions), [slug]/ (page + actions), demo/, privacy/, admin/ (page + actions), not-found, error
+  app/           page (home), new/ (page + actions), [slug]/ (page + actions), demo/, privacy/, developed-by/, admin/ (page + actions), not-found, error
                  archive/[archiveSlug] (read-only board)
                  opengraph-image (preview picture; [slug]/ has its own)
                  api/auth/[...all], api/threads/[slug]/version, api/ticks/[threadKey], api/views/[threadKey]
